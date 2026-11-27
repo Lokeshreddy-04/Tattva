@@ -1,0 +1,17 @@
+{
+  "name": "TATTVA — Discover the essence of everything",
+  "short_name": "TATTVA",
+  "description": "Daily five-minute reads and a world of knowledge to explore.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f6f1",
+  "theme_color": "#345c45",
+  "icons": [
+    {
+      "src": "/tattva-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
