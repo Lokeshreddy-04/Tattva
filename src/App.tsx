@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, ArrowUpRight, Bookmark, BookOpen, Check, ChevronDown, Clock3, Compass, Menu, Moon, Search, Send, Sparkles, Sun, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Bookmark, BookOpen, Check, Clock3, Menu, Moon, Search, Send, Sparkles, Sun, X } from 'lucide-react'
 
 type Story = { id:number; category:string; title:string; excerpt:string; time:string; image:string; tag?:string }
 const stories: Story[] = [
