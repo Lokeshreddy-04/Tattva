@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, ArrowUpRight, Bookmark, BookOpen, Check, Clock3, Menu, Moon, Search, Send, Sparkles, Sun, X } from 'lucide-react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from './lib/supabase'
+import AuthModal from './components/AuthModal'
+import { ArrowRight, ArrowUpRight, Bookmark, BookOpen, Check, Clock3, Menu, Moon, Search, Send, Sparkles, Sun, UserRound, X } from 'lucide-react'
 
 type Story = { id:number; category:string; title:string; excerpt:string; time:string; image:string; tag?:string }
 const stories: Story[] = [
@@ -29,15 +32,39 @@ function App() {
   const [showAll,setShowAll] = useState(false)
   const [selectedStory,setSelectedStory] = useState<Story | null>(null)
   const [readingProgress,setReadingProgress] = useState(0)
+  const [session,setSession] = useState<Session | null>(null)
+  const [authOpen,setAuthOpen] = useState(false)
   const filtered = useMemo(()=>stories.filter(s=>(active==='All topics'||s.category.toLowerCase()===active.toLowerCase()) && (s.title+' '+s.excerpt).toLowerCase().includes(query.toLowerCase())),[active,query])
-  const toggleSave=(id:number)=>setSaved(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id])
+  useEffect(()=>{
+    if(!supabase)return
+    supabase.auth.getSession().then(({data})=>setSession(data.session))
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>setSession(next))
+    return()=>subscription.unsubscribe()
+  },[])
+  useEffect(()=>{
+    if(!supabase||!session?.user)return
+    supabase.from('bookmarks').select('story_id').eq('user_id',session.user.id).then(({data,error})=>{
+      if(!error&&data)setSaved(data.map(row=>Number(row.story_id)))
+    })
+  },[session?.user.id])
+  const toggleSave=async(id:number)=>{
+    if(!session){setAuthOpen(true);return}
+    if(!supabase)return
+    const story=stories.find(s=>s.id===id);if(!story)return
+    const exists=saved.includes(id)
+    setSaved(v=>exists?v.filter(x=>x!==id):[...v,id])
+    const result=exists
+      ? await supabase.from('bookmarks').delete().eq('user_id',session.user.id).eq('story_id',String(id))
+      : await supabase.from('bookmarks').insert({user_id:session.user.id,story_id:String(id),article_title:story.title,article_category:story.category,article_excerpt:story.excerpt,article_image:story.image})
+    if(result.error)setSaved(v=>exists?[...v,id]:v.filter(x=>x!==id))
+  }
   const openArticle=(story:Story)=>{setSelectedStory(story);setReadingProgress(0);window.scrollTo({top:0,behavior:'smooth'})}
   const closeArticle=()=>{setSelectedStory(null);window.scrollTo({top:0,behavior:'smooth'})}
   useEffect(()=>{if(!selectedStory)return;const update=()=>{const max=document.documentElement.scrollHeight-window.innerHeight;setReadingProgress(max>0?Math.min(100,Math.round(window.scrollY/max*100)):100)};update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update)},[selectedStory])
   const shareArticle=async()=>{if(!selectedStory)return;const data={title:selectedStory.title,text:selectedStory.excerpt,url:window.location.href};if(navigator.share){try{await navigator.share(data)}catch{}}else if(navigator.clipboard){await navigator.clipboard.writeText(window.location.href);window.alert('Article link copied.')}}
   const explore=(q:string)=>{setAsk(q);setAnswer('TATTVA’s knowledge assistant will bring together reliable references, explain the key ideas in context, and show you where the information comes from. Connect the AI research service to enable live, cited answers.')}
   return <div className={dark?'app dark':'app'}>
-    <header className="topbar"><a className="brand" href="#"><span className="brand-mark">t.</span><span>TATTVA</span></a><nav className={mobileMenu?'nav open':'nav'}><a href="#today" onClick={()=>setMobileMenu(false)}>Today</a><a href="#discover" onClick={()=>setMobileMenu(false)}>Discover</a><a href="#explore" onClick={()=>setMobileMenu(false)}>Explore with AI</a><a href="#about" onClick={()=>setMobileMenu(false)}>About</a></nav><div className="top-actions"><button className="icon-btn" aria-label="Toggle theme" onClick={()=>setDark(!dark)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button><a className="sign-in" href="#library">My library <Bookmark size={15}/></a><button className="icon-btn mobile-toggle" aria-label="Toggle menu" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button></div></header>
+    <header className="topbar"><a className="brand" href="#"><span className="brand-mark">t.</span><span>TATTVA</span></a><nav className={mobileMenu?'nav open':'nav'}><a href="#today" onClick={()=>setMobileMenu(false)}>Today</a><a href="#discover" onClick={()=>setMobileMenu(false)}>Discover</a><a href="#explore" onClick={()=>setMobileMenu(false)}>Explore with AI</a><a href="#about" onClick={()=>setMobileMenu(false)}>About</a></nav><div className="top-actions"><button className="icon-btn" aria-label="Toggle theme" onClick={()=>setDark(!dark)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button><button className="sign-in account-trigger" onClick={()=>setAuthOpen(true)}>{session?session.user.email:"Sign in"} <UserRound size={15}/></button><button className="icon-btn mobile-toggle" aria-label="Toggle menu" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button></div></header>
     {selectedStory ? <>
       <div className="reading-progress-track"><div className="reading-progress-fill" style={{width:readingProgress+'%'}}/></div>
       <main className="article-page">
@@ -53,10 +80,11 @@ function App() {
       <section className="feature-grid"><article className="lead-story"><div className="lead-image"><img src={stories[0].image} alt="Excavated archaeological ruins at Mohenjo-daro"/><span className="image-label">FEATURED STORY</span></div><div className="story-body"><div className="story-meta">{stories[0].category} <span>·</span> {stories[0].time}</div><h2>{stories[0].title}</h2><p>{stories[0].excerpt}</p><button className="story-link" onClick={()=>openArticle(stories[0])}>Read the story <ArrowRight size={16}/></button></div></article><aside className="side-stories"><div className="side-heading"><span className="section-kicker">ALSO WORTH KNOWING</span><a href="#discover">View all <ArrowUpRight size={14}/></a></div>{stories.slice(1,3).map(s=><article className="side-story" key={s.id}><img src={s.image} alt=""/><div><div className="story-meta">{s.category} · {s.time}</div><h3>{s.title}</h3><button className="mini-link" onClick={()=>openArticle(s)}>Explore <ArrowRight size={14}/></button></div></article>)}<div className="quote-card"><span>“</span><p>The more that you read, the more things you will know. The more that you learn, the more places you’ll go.</p><small>— DR. SEUSS</small></div></aside></section>
       <section className="discover-section" id="discover"><div className="section-heading"><div><span className="section-kicker">FOLLOW YOUR CURIOSITY</span><h2>There’s always more to discover.</h2></div><div className="search-box"><Search size={17}/><input aria-label="Search stories" placeholder="Find something fascinating…" value={query} onChange={e=>setQuery(e.target.value)}/></div></div><div className="category-row">{categories.map(c=><button key={c} className={active===c?'category active':'category'} onClick={()=>setActive(c)}>{c}</button>)}</div><div className="story-cards">{(showAll?filtered:filtered.slice(0,3)).map(s=><article className="story-card" key={s.id}><div className="card-image"><img src={s.image} alt=""/><button className={saved.includes(s.id)?'save-btn saved':'save-btn'} aria-label="Save story" onClick={()=>toggleSave(s.id)}><Bookmark size={17} fill={saved.includes(s.id)?'currentColor':'none'}/></button></div><div className="card-content"><div className="story-meta">{s.category} <span>·</span> {s.time}</div><h3>{s.title}</h3><p>{s.excerpt}</p><button className="mini-link" onClick={()=>openArticle(s)}>Discover more <ArrowRight size={14}/></button></div></article>)}</div>{filtered.length===0&&<p className="empty">No stories match that search yet. Try another topic.</p>}<button className="outline-btn" onClick={()=>setShowAll(!showAll)}>{showAll?'Show less':'Explore all stories'} <ArrowRight size={15}/></button></section>
       <section className="explore-panel" id="explore"><div className="explore-intro"><div className="ai-icon"><Sparkles size={21}/></div><span className="section-kicker">THE TATTVA EXPLORER</span><h2>One question can<br/><em>open a universe.</em></h2><p>Wonder about something? Follow the thread. Explore ideas, connect the dots and go beyond the five-minute read.</p><div className="trust-note"><Check size={15}/> Designed for source-backed learning</div></div><div className="explore-chat"><div className="chat-top"><span className="status-dot"/> YOUR KNOWLEDGE COMPANION <span className="chat-beta">PREVIEW</span></div><div className="chat-content"><div className="assistant-message"><span className="assistant-avatar"><Sparkles size={16}/></span><p>Hello, curious mind. What would you like to understand today?</p></div><div className="suggestions">{questions.map(q=><button key={q} onClick={()=>explore(q)}>{q}<ArrowUpRight size={14}/></button>)}</div>{answer&&<div className="answer-message"><b>{ask}</b><p>{answer}</p><small>AI research connection required for live answers and citations.</small></div>}</div><form className="chat-input" onSubmit={e=>{e.preventDefault();if(ask.trim())explore(ask.trim())}}><input value={ask} onChange={e=>setAsk(e.target.value)} placeholder="Ask anything you’re curious about…"/><button aria-label="Send question"><Send size={17}/></button></form></div></section>
-      <section className="library-strip" id="library"><div className="library-icon"><Bookmark size={20}/></div><div><b>Your curiosity, collected.</b><p>Save the stories you love and return to the ideas that stay with you.</p></div><span className="saved-count">{saved.length} saved</span></section>
+      <section className="library-strip" id="library"><div className="library-icon"><Bookmark size={20}/></div><div><b>Your curiosity, collected.</b><p>{session?`Signed in as ${session.user.email}. Your bookmarks sync to your account.`:"Sign in to keep your saved stories across devices."}</p></div><span className="saved-count">{saved.length} saved</span></section>
     </main>
 
     </>}
+    {authOpen&&<AuthModal session={session} onClose={()=>setAuthOpen(false)} onSession={setSession}/>}
     <footer id="about"><a className="brand" href="#"><span className="brand-mark">t.</span><span>TATTVA</span></a><p>Discover the essence of everything.</p><span className="footer-copy">A thoughtful little corner of the internet. © 2026 TATTVA</span></footer>
   </div>
 }
