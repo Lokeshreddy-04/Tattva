@@ -75,7 +75,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
     if (!slug || !draft.title.trim() || !draft.excerpt.trim() || !draft.content.trim()) { setError('Add a title, slug, excerpt and article content.'); return }
     setBusy(true); setError(''); setMessage('')
     const payload = { ...draft, slug, title: draft.title.trim(), excerpt: draft.excerpt.trim(), author_id: (await supabase.auth.getUser()).data.user?.id || null, published_at: draft.status === 'published' ? new Date().toISOString() : null, updated_at: new Date().toISOString() }
-    const { error: saveError } = await supabase.from('articles').upsert(payload, { onConflict: 'slug' })
+    const { error: saveError } = await supabase.from('articles').insert(payload)
     setBusy(false)
     if (saveError) { setError(saveError.message); return }
     setMessage('Article saved.'); setEditing(false); await load()
