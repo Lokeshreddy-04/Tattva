@@ -37,13 +37,14 @@ function extractSources(data: any) {
 }
 
 async function callGemini(prompt: string, apiKey: string, model: string) {
+  const enableGoogleSearch = Deno.env.get("GEMINI_ENABLE_SEARCH") === "true";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      tools: [{ google_search: {} }],
+      ...(enableGoogleSearch ? { tools: [{ google_search: {} }] } : {}),
       generationConfig: {
         temperature: 0.35,
         maxOutputTokens: 5000,
@@ -53,7 +54,7 @@ async function callGemini(prompt: string, apiKey: string, model: string) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    console.error("Gemini request failed", response.status, data?.error?.status);
+    console.error("Gemini request failed", response.status, data?.error?.status, data?.error?.message);
     throw new Error(response.status === 429
       ? "AI service is busy. Please try again later."
       : "The AI service could not complete this request.");
@@ -133,14 +134,14 @@ Deno.serve(async (request) => {
     let prompt = "";
     if (action === "discover_topics") {
       const category = typeof input.category === "string" ? input.category.slice(0, 100) : "general knowledge, culture, science, society and ideas";
-      prompt = `You are TATTVA's editorial topic researcher. Suggest 8 timely, thoughtful article ideas for a curious general audience. Editorial focus: ${category}. Use current web research. Avoid clickbait, unsupported claims, duplicates and topics that are only transient gossip. Return a numbered list. For each idea include: proposed headline, 1-2 sentence angle, why it matters now, and 2-4 source URLs from the research. Clearly distinguish verified facts from interpretation. Do not invent sources.`;
+      prompt = `You are TATTVA's editorial topic researcher. Suggest 8 timely, thoughtful article ideas for a curious general audience. Editorial focus: ${category}. Use current web research only if live search is enabled; otherwise do not claim that ideas are trending or current, and do not invent source URLs. Avoid clickbait, unsupported claims, duplicates and topics that are only transient gossip. Return a numbered list. For each idea include: proposed headline, 1-2 sentence angle, why it matters now, and 2-4 source URLs from the research. Clearly distinguish verified facts from interpretation. Do not invent sources.`;
     } else if (action === "generate_article") {
       const category = typeof input.category === "string" ? input.category.slice(0, 100) : "General";
       const audience = typeof input.audience === "string" ? input.audience.slice(0, 100) : "curious general readers";
-      prompt = `You are TATTVA's research editor. Research and prepare a fact-checked article draft for the topic: "${input.topic}". Category: ${category}. Audience: ${audience}. Use current web research and prefer primary, authoritative sources. Write original, clear, engaging prose. Never fabricate quotes, statistics, dates, facts or references. If evidence is uncertain or sources disagree, say so. Structure the output as: TITLE, EXCERPT (max 35 words), ARTICLE (Markdown with useful headings), KEY TAKEAWAYS (3-5 bullets), FACTS TO VERIFY (if any). Cite factual claims inline with [1], [2], etc., then finish with SOURCES as a numbered list of title and full URL. This is an unpublished draft for human editorial review, not a final approved article.`;
+      prompt = `You are TATTVA's research editor. Research and prepare a fact-checked article draft for the topic: "${input.topic}". Category: ${category}. Audience: ${audience}. Use current web research and prefer primary, authoritative sources only if live search is enabled; otherwise do not invent citations or source URLs and list claims requiring verification. Write original, clear, engaging prose. Never fabricate quotes, statistics, dates, facts or references. If evidence is uncertain or sources disagree, say so. Structure the output as: TITLE, EXCERPT (max 35 words), ARTICLE (Markdown with useful headings), KEY TAKEAWAYS (3-5 bullets), FACTS TO VERIFY (if any). Cite factual claims inline with [1], [2], etc., then finish with SOURCES as a numbered list of title and full URL. This is an unpublished draft for human editorial review, not a final approved article.`;
     } else {
       const context = typeof input.context === "string" ? input.context.slice(0, 12000) : "";
-      prompt = `You are TATTVA's reader knowledge assistant. Answer the reader's question accurately and clearly: "${input.question}". Use the supplied TATTVA context where relevant, but do not treat it as unquestionable. TATTVA context: ${context || "No matching TATTVA article context was supplied."}. Use current web research for factual or time-sensitive claims. Separate established facts from uncertainty. If you cannot verify something, say so. Give a concise, useful answer and cite sources with links. Never invent references.`;
+      prompt = `You are TATTVA's reader knowledge assistant. Answer the reader's question accurately and clearly: "${input.question}". Use the supplied TATTVA context where relevant, but do not treat it as unquestionable. TATTVA context: ${context || "No matching TATTVA article context was supplied."}. Use current web research for factual or time-sensitive claims only if live search is enabled; otherwise do not imply that you checked current sources. Separate established facts from uncertainty. If you cannot verify something, say so. Give a concise, useful answer and cite sources with links. Never invent references.`;
     }
 
     const result = await callGemini(prompt, geminiKey, model);
