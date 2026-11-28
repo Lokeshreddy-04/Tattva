@@ -7,6 +7,10 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+insert into public.profiles (id, role)
+select id, 'reader' from auth.users
+on conflict (id) do nothing;
+
 create or replace function public.handle_new_tattva_user()
 returns trigger language plpgsql security definer set search_path = public
 as $$
