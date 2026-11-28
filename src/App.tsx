@@ -58,7 +58,7 @@ function App() {
     if(!supabase)return
     supabase.from('articles').select('slug,title,category,excerpt,hero_image').eq('status','published').order('published_at',{ascending:false}).then(({data,error})=>{
       if(error||!data)return
-      setPublishedArticles(data.map((a,index)=>({id:a.slug,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image||stories[0].image,tag:a.slug})))
+      setPublishedArticles(data.map((a)=>({id:a.slug,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image||stories[0].image,tag:a.slug})))
     })
   },[])
   useEffect(()=>{
