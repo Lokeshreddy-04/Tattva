@@ -67,3 +67,4 @@ For a Vite frontend hosted on Cloudflare, these `VITE_*` values are public brows
 Email/password sign-up and sign-in are implemented. Depending on your Supabase email confirmation settings, a new user may need to confirm their email before signing in. Bookmarks are stored per authenticated user.
 
 If you use Supabase's newer publishable key, it can be used as the anon/publishable browser key in this configuration.
+_______________________
