@@ -9,7 +9,7 @@ function section(text: string, heading: string, next: string[]) {
   const start = text.search(new RegExp('^' + heading + '\\s*$', 'im'))
   if (start < 0) return ''
   const after = text.slice(start).replace(new RegExp('^' + heading + '\\s*\\n?', 'i'), '')
-  const endPattern = next.map(value => value.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')).join('|')
+  const endPattern = next.join('|')
   const end = endPattern ? after.search(new RegExp('^(' + endPattern + ')\\s*$', 'im')) : -1
   return (end >= 0 ? after.slice(0, end) : after).trim()
 }
