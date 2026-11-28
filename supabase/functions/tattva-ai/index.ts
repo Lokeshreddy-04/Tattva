@@ -117,6 +117,18 @@ Deno.serve(async (request) => {
     if (profileError || profile?.role !== "admin") return json({ error: "Only TATTVA admins can use editorial AI tools." }, 403);
   }
 
+  const dailyLimit = action === "answer_reader" ? 10 : 30;
+  const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_tattva_ai_quota", {
+    p_daily_limit: dailyLimit,
+  });
+  if (quotaError) {
+    console.error("TATTVA AI quota check failed", quotaError.message);
+    return json({ error: "AI usage controls are not configured. Please contact the administrator." }, 503);
+  }
+  if (!quotaAllowed) {
+    return json({ error: `Daily AI limit reached (${dailyLimit} requests). Please try again tomorrow.` }, 429);
+  }
+
   try {
     let prompt = "";
     if (action === "discover_topics") {
