@@ -1,0 +1,2 @@
+title,category,excerpt,content,slug,hero_image,sources
+"Sample article title","History","A short summary for the article card.","Write the full article here. Use a blank line between paragraphs.","sample-article-title","https://example.com/image.jpg","https://example.com/source-1|https://example.com/source-2"
