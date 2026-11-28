@@ -93,9 +93,9 @@ function App() {
       let context=''
       if(supabase){
         const {data}=await supabase.from('articles').select('title,excerpt,content,sources').eq('status','published').limit(30)
-        const terms=q.toLowerCase().split(/\\W+/).filter(word=>word.length>3)
+        const terms=q.toLowerCase().split(/\W+/).filter(word=>word.length>3)
         const ranked=(data||[]).map(article=>({article,score:terms.reduce((score,term)=>score+((article.title+' '+article.excerpt+' '+article.content).toLowerCase().includes(term)?1:0),0)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score).slice(0,3)
-        context=ranked.map(({article})=>'TITLE: '+article.title+'\\nEXCERPT: '+article.excerpt+'\\nCONTENT: '+String(article.content||'').slice(0,5000)+'\\nSOURCES: '+JSON.stringify(article.sources||[])).join('\\n\\n')
+        context=ranked.map(({article})=>'TITLE: '+article.title+'\nEXCERPT: '+article.excerpt+'\nCONTENT: '+String(article.content||'').slice(0,5000)+'\nSOURCES: '+JSON.stringify(article.sources||[])).join('\n\n')
       }
       const result=await runTattvaAI('answer_reader',{question:q,context})
       setAnswer(result.result);setAnswerSources(result.sources||[])
