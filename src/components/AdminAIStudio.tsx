@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Lightbulb, Sparkles, WandSparkles } from 'lucide-react'
 import { runTattvaAI } from '../lib/tattvaAI'
 
-type Source = { label: string; url: string }
-type GeneratedDraft = { title: string; category: string; excerpt: string; content: string; sources: Source[] }
+type Source = { title: string; url: string }
+type GeneratedDraft = { title: string; category: string; excerpt: string; content: string; sources: { label: string; url: string }[] }
 
 function section(text: string, heading: string, next: string[]) {
   const start = text.search(new RegExp('^' + heading + '\\s*$', 'im'))
