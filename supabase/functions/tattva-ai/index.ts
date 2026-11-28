@@ -118,7 +118,7 @@ Deno.serve(async (request) => {
     if (profileError || profile?.role !== "admin") return json({ error: "Only TATTVA admins can use editorial AI tools." }, 403);
   }
 
-  const dailyLimit = action === "answer_reader" ? 10 : 30;
+  const dailyLimit = action === "answer_reader" ? 30 : 30;
   const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_tattva_ai_quota", {
     p_daily_limit: dailyLimit,
   });
