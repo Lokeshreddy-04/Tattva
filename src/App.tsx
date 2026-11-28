@@ -5,7 +5,7 @@ import AuthModal from './components/AuthModal'
 import AdminDashboard from './components/AdminDashboard'
 import { ArrowRight, ArrowUpRight, Bookmark, BookOpen, Check, Clock3, Menu, Moon, Search, Send, Sparkles, Sun, UserRound, X } from 'lucide-react'
 
-type Story = { id:number; category:string; title:string; excerpt:string; time:string; image:string; tag?:string }
+type Story = { id:number|string; category:string; title:string; excerpt:string; time:string; image:string; tag?:string }
 const stories: Story[] = [
   {id:1,category:'HISTORY',title:'The cities that planned for a future 4,500 years ago',excerpt:'Inside the remarkable urban imagination of the Indus Valley Civilization — and the questions it still leaves us.',time:'5 min read',image:'https://upload.wikimedia.org/wikipedia/commons/b/b9/Excavated_ruins_of_Mohenjo-daro.jpg',tag:'TODAY’S FEATURE'},
   {id:2,category:'GEOGRAPHY',title:'How the Himalayas are still rising',excerpt:'The extraordinary collision beneath our feet that continues to shape a continent.',time:'4 min read',image:'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=85'},
@@ -24,7 +24,7 @@ const articleSections = [
 ]
 function App() {
   const [active,setActive] = useState('All topics')
-  const [saved,setSaved] = useState<number[]>([])
+  const [saved,setSaved] = useState<(number|string)[]>([])
   const [query,setQuery] = useState('')
   const [ask,setAsk] = useState('')
   const [answer,setAnswer] = useState('')
@@ -55,16 +55,16 @@ function App() {
     if(!supabase)return
     supabase.from('articles').select('slug,title,category,excerpt,hero_image').eq('status','published').order('published_at',{ascending:false}).then(({data,error})=>{
       if(error||!data)return
-      setPublishedArticles(data.map((a,index)=>({id:1000+index,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image||stories[0].image,tag:a.slug})))
+      setPublishedArticles(data.map((a,index)=>({id:a.slug,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image||stories[0].image,tag:a.slug})))
     })
   },[])
   useEffect(()=>{
     if(!supabase||!session?.user)return
     supabase.from('bookmarks').select('story_id').eq('user_id',session.user.id).then(({data,error})=>{
-      if(!error&&data)setSaved(data.map(row=>Number(row.story_id)))
+      if(!error&&data)setSaved(data.map(row=>/^\\d+$/.test(row.story_id)?Number(row.story_id):row.story_id))
     })
   },[session?.user.id])
-  const toggleSave=async(id:number)=>{
+  const toggleSave=async(id:number|string)=>{
     if(!session){setAuthOpen(true);return}
     if(!supabase)return
     const story=allStories.find(s=>s.id===id);if(!story)return
