@@ -150,7 +150,7 @@ Deno.serve(async (request) => {
 
     const result = await callGemini(prompt, geminiKey, model);
     const contextSources = action === "answer_reader" && typeof input.context === "string"
-      ? [...input.context.matchAll(/"label"\s*:\s*"([^"]{1,300})"\s*,\s*"url"\s*:\s*"(https?:\/\/[^"]{1,1000})"/g)].map((match) => ({ title: match[1], url: match[2] }))
+      ? [...input.context.matchAll(/"(?:label|title)"\s*:\s*"([^"]{1,300})"\s*,\s*"url"\s*:\s*"(https?:\/\/[^"]{1,1000})"/g)].map((match) => ({ title: match[1], url: match[2] }))
       : [];
     const sources = [...new Map([...result.sources, ...contextSources].map((source) => [source.url, source])).values()];
     return json({
