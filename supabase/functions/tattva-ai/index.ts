@@ -1,6 +1,6 @@
 // TATTVA AI gateway — Supabase Edge Function
 // Secrets required: GEMINI_API_KEY, SUPABASE_URL, SUPABASE_ANON_KEY
-// Optional: GEMINI_MODEL (defaults to gemini-2.5-flash)
+// Optional: GEMINI_MODEL (defaults to gemini-3.8-flash)
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -81,7 +81,7 @@ Deno.serve(async (request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
-  const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
+  const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
 
   if (!supabaseUrl || !anonKey || !geminiKey) {
     return json({ error: "AI service is not configured yet. Ask the TATTVA administrator to finish setup." }, 503);
