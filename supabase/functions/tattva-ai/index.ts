@@ -1,0 +1,158 @@
+// TATTVA AI gateway — Supabase Edge Function
+// Secrets required: GEMINI_API_KEY, SUPABASE_URL, SUPABASE_ANON_KEY
+// Optional: GEMINI_MODEL (defaults to gemini-3.8-flash)
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": Deno.env.get("TATTVA_ALLOWED_ORIGIN") ?? "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+type Action = "discover_topics" | "generate_article" | "answer_reader";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+function extractText(data: any): string {
+  return (data?.candidates?.[0]?.content?.parts ?? [])
+    .map((part: any) => typeof part.text === "string" ? part.text : "")
+    .join("\n")
+    .trim();
+}
+
+function extractSources(data: any) {
+  const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+  const seen = new Set<string>();
+  return chunks.flatMap((chunk: any) => {
+    const web = chunk?.web;
+    if (!web?.uri || seen.has(web.uri)) return [];
+    seen.add(web.uri);
+    return [{ title: web.title ?? web.uri, url: web.uri }];
+  });
+}
+
+async function callGemini(prompt: string, apiKey: string, model: string) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      tools: [{ google_search: {} }],
+      generationConfig: {
+        temperature: 0.35,
+        maxOutputTokens: 5000,
+      },
+    }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("Gemini request failed", response.status, data?.error?.status);
+    throw new Error(response.status === 429
+      ? "AI service is busy. Please try again later."
+      : "The AI service could not complete this request.");
+  }
+
+  const text = extractText(data);
+  if (!text) throw new Error("The AI service returned an empty response.");
+  return { text, sources: extractSources(data) };
+}
+
+function validateInput(action: unknown, input: any): action is Action {
+  if (!["discover_topics", "generate_article", "answer_reader"].includes(String(action))) return false;
+  if (!input || typeof input !== "object") return false;
+  if (action === "discover_topics") return true;
+  if (action === "generate_article") {
+    return typeof input.topic === "string" && input.topic.trim().length >= 4 && input.topic.length <= 240;
+  }
+  return typeof input.question === "string" && input.question.trim().length >= 3 && input.question.length <= 1200;
+}
+
+Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
+
+  if (!supabaseUrl || !anonKey || !geminiKey) {
+    return json({ error: "AI service is not configured yet. Ask the TATTVA administrator to finish setup." }, 503);
+  }
+
+  const authorization = request.headers.get("Authorization");
+  if (!authorization?.startsWith("Bearer ")) return json({ error: "Sign in to use TATTVA AI." }, 401);
+
+  const supabase = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return json({ error: "Your session is invalid or expired. Please sign in again." }, 401);
+
+  let body: any;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Request body must be valid JSON." }, 400);
+  }
+
+  const { action, input = {} } = body ?? {};
+  if (!validateInput(action, input)) return json({ error: "Please provide a valid AI action and input." }, 400);
+
+  if (action !== "answer_reader") {
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (profileError || profile?.role !== "admin") return json({ error: "Only TATTVA admins can use editorial AI tools." }, 403);
+  }
+
+  const dailyLimit = action === "answer_reader" ? 10 : 30;
+  const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_tattva_ai_quota", {
+    p_daily_limit: dailyLimit,
+  });
+  if (quotaError) {
+    console.error("TATTVA AI quota check failed", quotaError.message);
+    return json({ error: "AI usage controls are not configured. Please contact the administrator." }, 503);
+  }
+  if (!quotaAllowed) {
+    return json({ error: `Daily AI limit reached (${dailyLimit} requests). Please try again tomorrow.` }, 429);
+  }
+
+  try {
+    let prompt = "";
+    if (action === "discover_topics") {
+      const category = typeof input.category === "string" ? input.category.slice(0, 100) : "general knowledge, culture, science, society and ideas";
+      prompt = `You are TATTVA's editorial topic researcher. Suggest 8 timely, thoughtful article ideas for a curious general audience. Editorial focus: ${category}. Use current web research. Avoid clickbait, unsupported claims, duplicates and topics that are only transient gossip. Return a numbered list. For each idea include: proposed headline, 1-2 sentence angle, why it matters now, and 2-4 source URLs from the research. Clearly distinguish verified facts from interpretation. Do not invent sources.`;
+    } else if (action === "generate_article") {
+      const category = typeof input.category === "string" ? input.category.slice(0, 100) : "General";
+      const audience = typeof input.audience === "string" ? input.audience.slice(0, 100) : "curious general readers";
+      prompt = `You are TATTVA's research editor. Research and prepare a fact-checked article draft for the topic: "${input.topic}". Category: ${category}. Audience: ${audience}. Use current web research and prefer primary, authoritative sources. Write original, clear, engaging prose. Never fabricate quotes, statistics, dates, facts or references. If evidence is uncertain or sources disagree, say so. Structure the output as: TITLE, EXCERPT (max 35 words), ARTICLE (Markdown with useful headings), KEY TAKEAWAYS (3-5 bullets), FACTS TO VERIFY (if any). Cite factual claims inline with [1], [2], etc., then finish with SOURCES as a numbered list of title and full URL. This is an unpublished draft for human editorial review, not a final approved article.`;
+    } else {
+      const context = typeof input.context === "string" ? input.context.slice(0, 12000) : "";
+      prompt = `You are TATTVA's reader knowledge assistant. Answer the reader's question accurately and clearly: "${input.question}". Use the supplied TATTVA context where relevant, but do not treat it as unquestionable. TATTVA context: ${context || "No matching TATTVA article context was supplied."}. Use current web research for factual or time-sensitive claims. Separate established facts from uncertainty. If you cannot verify something, say so. Give a concise, useful answer and cite sources with links. Never invent references.`;
+    }
+
+    const result = await callGemini(prompt, geminiKey, model);
+    return json({
+      action,
+      result: result.text,
+      sources: result.sources,
+      status: action === "generate_article" ? "draft_only" : "completed",
+      model,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unexpected AI service error.";
+    return json({ error: message }, 502);
+  }
+});
