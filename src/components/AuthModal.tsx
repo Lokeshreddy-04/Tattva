@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { ArrowRight, LogIn, LogOut, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
@@ -11,7 +12,7 @@ export default function AuthModal({session,onClose,onSession}:Props) {
   const [message,setMessage]=useState('')
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
-  const submit=async(e:React.FormEvent)=>{
+  const submit=async(e:FormEvent)=>{
     e.preventDefault();setBusy(true);setError('');setMessage('')
     if(!supabase){setError('Supabase is not configured. Add the project URL and anon key to the Cloudflare Worker secrets.');setBusy(false);return}
     const result=mode==='signup'?await supabase.auth.signUp({email,password}):await supabase.auth.signInWithPassword({email,password})
