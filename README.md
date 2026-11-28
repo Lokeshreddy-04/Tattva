@@ -50,3 +50,20 @@ This is the first frontend milestone, not the complete production product. Authe
 Do not put private API keys or Supabase service-role keys in frontend code or public build variables. Configure privileged integrations on a server-side service in a later milestone.
 
 Free-tier quotas, policies and availability can change; verify provider terms before launch.
+
+## Supabase authentication and bookmarks
+
+1. Create a Supabase project.
+2. In **Project Settings → API**, copy the Project URL and the publishable/anon public key.
+3. In **SQL Editor**, run the complete script in `supabase/schema.sql`. This creates the bookmarks table with row-level security so each signed-in user can access only their own rows.
+4. In **Authentication → URL Configuration**, set the Site URL to your deployed TATTVA address and add that same address to the Redirect URLs list.
+5. In **Workers & Pages → tattva → Settings → Variables and Secrets**, add these runtime variables:
+   - `VITE_SUPABASE_URL` = your Supabase Project URL
+   - `VITE_SUPABASE_ANON_KEY` = your Supabase publishable/anon key
+6. Trigger a new deployment so Vite can embed the public project configuration into the frontend.
+
+For a Vite frontend hosted on Cloudflare, these `VITE_*` values are public browser configuration, not secrets. Never use a Supabase service-role key or secret key in a `VITE_*` variable or frontend code. Row Level Security is essential.
+
+Email/password sign-up and sign-in are implemented. Depending on your Supabase email confirmation settings, a new user may need to confirm their email before signing in. Bookmarks are stored per authenticated user.
+
+If you use Supabase's newer publishable key, it can be used as the anon/publishable browser key in this configuration.
