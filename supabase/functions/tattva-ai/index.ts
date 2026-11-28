@@ -143,14 +143,14 @@ Deno.serve(async (request) => {
     } else {
       const context = typeof input.context === "string" ? input.context.slice(0, 12000) : "";
       const history = Array.isArray(input.history)
-        ? input.history.slice(-8).map((item: any) => `${item.role === "assistant" ? "TATTVA" : "READER"}: ${String(item.content).slice(0, 1200)}`).join("\\n")
+        ? input.history.slice(-8).map((item: any) => `${item.role === "assistant" ? "TATTVA" : "READER"}: ${String(item.content).slice(0, 1200)}`).join("\n")
         : "";
-      prompt = `You are TATTVA's reader knowledge assistant. Answer the reader's latest question accurately and clearly: "${input.question}". Treat the recent conversation as context for follow-up questions, resolving pronouns and references from it. Recent conversation:\\n${history || "This is the first question."}\\nUse the supplied TATTVA article context where relevant, but do not treat it as unquestionable. TATTVA context: ${context || "No matching TATTVA article context was supplied."}. Use current web research for factual or time-sensitive claims only if live search is enabled; otherwise do not imply that you checked current sources. Write a useful, readable answer with a short heading when helpful, short paragraphs, and bullets for steps or lists. Explain unfamiliar terms and give a simple example when useful. Separate established facts from uncertainty. Cite supplied article sources by their actual URLs when relevant. Never invent references or URLs. If no reliable source is available, say so briefly.`;
+      prompt = `You are TATTVA's reader knowledge assistant. Answer the reader's latest question accurately and clearly: "${input.question}". Treat the recent conversation as context for follow-up questions, resolving pronouns and references from it. Recent conversation:\n${history || "This is the first question."}\nUse the supplied TATTVA article context where relevant, but do not treat it as unquestionable. TATTVA context: ${context || "No matching TATTVA article context was supplied."}. Use current web research for factual or time-sensitive claims only if live search is enabled; otherwise do not imply that you checked current sources. Write a useful, readable answer with a short heading when helpful, short paragraphs, and bullets for steps or lists. Explain unfamiliar terms and give a simple example when useful. Separate established facts from uncertainty. Cite supplied article sources by their actual URLs when relevant. Never invent references or URLs. If no reliable source is available, say so briefly.`;
     }
 
     const result = await callGemini(prompt, geminiKey, model);
     const contextSources = action === "answer_reader" && typeof input.context === "string"
-      ? [...input.context.matchAll(/"label"\\s*:\\s*"([^"]{1,300})"\\s*,\\s*"url"\\s*:\\s*"(https?:\\/\\/[^"]{1,1000})"/g)].map((match) => ({ title: match[1], url: match[2] }))
+      ? [...input.context.matchAll(/"label"\s*:\s*"([^"]{1,300})"\s*,\s*"url"\s*:\s*"(https?:\/\/[^"]{1,1000})"/g)].map((match) => ({ title: match[1], url: match[2] }))
       : [];
     const sources = [...new Map([...result.sources, ...contextSources].map((source) => [source.url, source])).values()];
     return json({
