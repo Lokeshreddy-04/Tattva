@@ -68,3 +68,25 @@ Email/password sign-up and sign-in are implemented. Depending on your Supabase e
 
 If you use Supabase's newer publishable key, it can be used as the anon/publishable browser key in this configuration.
 _______________________
+
+
+## Editorial article management
+
+The editorial CMS uses the `public.articles` table and `public.profiles` role table.
+
+1. In Supabase SQL Editor, run `supabase/articles.sql` once. This creates the article table, reader profiles, role checks, and Row Level Security policies. It also creates reader profiles for existing accounts.
+2. In the same SQL Editor, promote your own account to administrator. Replace the email below with the email you use to sign in to TATTVA:
+   ```sql
+   update public.profiles
+   set role = 'admin'
+   where id = (select id from auth.users where email = 'YOUR_LOGIN_EMAIL');
+   ```
+3. Sign out and sign back in to TATTVA. The **Admin** navigation link will appear for the administrator account.
+4. Create articles in the dashboard. Save them as **Draft**, move them to **Ready for review**, and publish only after editorial checks.
+5. For bulk import, download `/tattva-articles-template.csv`, add your content, and import it from the dashboard. Imported articles always start as drafts.
+
+CSV required columns: `title, category, excerpt, content`. Optional columns: `slug, hero_image, sources`. Put multiple source URLs in the `sources` field separated by `|`. Quote CSV fields containing commas or line breaks. Use publicly accessible HTTPS image URLs.
+
+Published database articles appear in Discover and open in the existing reading view with their source links. Existing four built-in catalogue entries remain unchanged.
+
+**Security:** the browser never receives a service-role key. Article writes are protected by Supabase Row Level Security and the administrator role. Do not grant admin access to ordinary reader accounts. Review source quality, factual accuracy, image rights and article quality before publishing.
