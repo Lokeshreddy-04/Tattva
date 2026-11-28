@@ -56,7 +56,10 @@ function App() {
     const result=exists
       ? await supabase.from('bookmarks').delete().eq('user_id',session.user.id).eq('story_id',String(id))
       : await supabase.from('bookmarks').insert({user_id:session.user.id,story_id:String(id),article_title:story.title,article_category:story.category,article_excerpt:story.excerpt,article_image:story.image})
-    if(result.error)setSaved(v=>exists?[...v,id]:v.filter(x=>x!==id))
+    if(result.error){
+      setSaved(v=>exists?[...v,id]:v.filter(x=>x!==id))
+      window.alert(`Could not ${exists?'remove':'save'} bookmark: ${result.error.message}`)
+    }
   }
   const openArticle=(story:Story)=>{setSelectedStory(story);setReadingProgress(0);window.scrollTo({top:0,behavior:'smooth'})}
   const closeArticle=()=>{setSelectedStory(null);window.scrollTo({top:0,behavior:'smooth'})}
