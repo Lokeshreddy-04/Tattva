@@ -72,7 +72,8 @@ function validateInput(action: unknown, input: any): action is Action {
   if (action === "generate_article") {
     return typeof input.topic === "string" && input.topic.trim().length >= 4 && input.topic.length <= 240;
   }
-  return typeof input.question === "string" && input.question.trim().length >= 3 && input.question.length <= 1200;
+  if (typeof input.question !== "string" || input.question.trim().length < 3 || input.question.length > 1200) return false;
+  return input.history === undefined || (Array.isArray(input.history) && input.history.length <= 8 && input.history.every((item: any) => item && ["user", "assistant"].includes(item.role) && typeof item.content === "string" && item.content.length <= 1200));
 }
 
 Deno.serve(async (request) => {
@@ -141,14 +142,21 @@ Deno.serve(async (request) => {
       prompt = `You are TATTVA's research editor. Research and prepare a fact-checked article draft for the topic: "${input.topic}". Category: ${category}. Audience: ${audience}. Use current web research and prefer primary, authoritative sources only if live search is enabled; otherwise do not invent citations or source URLs and list claims requiring verification. Write original, clear, engaging prose. Never fabricate quotes, statistics, dates, facts or references. If evidence is uncertain or sources disagree, say so. Structure the output as: TITLE, EXCERPT (max 35 words), ARTICLE (Markdown with useful headings), KEY TAKEAWAYS (3-5 bullets), FACTS TO VERIFY (if any). Cite factual claims inline with [1], [2], etc., then finish with SOURCES as a numbered list of title and full URL. This is an unpublished draft for human editorial review, not a final approved article.`;
     } else {
       const context = typeof input.context === "string" ? input.context.slice(0, 12000) : "";
-      prompt = `You are TATTVA's reader knowledge assistant. Answer the reader's question accurately and clearly: "${input.question}". Use the supplied TATTVA context where relevant, but do not treat it as unquestionable. TATTVA context: ${context || "No matching TATTVA article context was supplied."}. Use current web research for factual or time-sensitive claims only if live search is enabled; otherwise do not imply that you checked current sources. Separate established facts from uncertainty. If you cannot verify something, say so. Give a concise, useful answer and cite sources with links. Never invent references.`;
+      const history = Array.isArray(input.history)
+        ? input.history.slice(-8).map((item: any) => `${item.role === "assistant" ? "TATTVA" : "READER"}: ${String(item.content).slice(0, 1200)}`).join("\\n")
+        : "";
+      prompt = `You are TATTVA's reader knowledge assistant. Answer the reader's latest question accurately and clearly: "${input.question}". Treat the recent conversation as context for follow-up questions, resolving pronouns and references from it. Recent conversation:\\n${history || "This is the first question."}\\nUse the supplied TATTVA article context where relevant, but do not treat it as unquestionable. TATTVA context: ${context || "No matching TATTVA article context was supplied."}. Use current web research for factual or time-sensitive claims only if live search is enabled; otherwise do not imply that you checked current sources. Write a useful, readable answer with a short heading when helpful, short paragraphs, and bullets for steps or lists. Explain unfamiliar terms and give a simple example when useful. Separate established facts from uncertainty. Cite supplied article sources by their actual URLs when relevant. Never invent references or URLs. If no reliable source is available, say so briefly.`;
     }
 
     const result = await callGemini(prompt, geminiKey, model);
+    const contextSources = action === "answer_reader" && typeof input.context === "string"
+      ? [...input.context.matchAll(/"label"\\s*:\\s*"([^"]{1,300})"\\s*,\\s*"url"\\s*:\\s*"(https?:\\/\\/[^"]{1,1000})"/g)].map((match) => ({ title: match[1], url: match[2] }))
+      : [];
+    const sources = [...new Map([...result.sources, ...contextSources].map((source) => [source.url, source])).values()];
     return json({
       action,
       result: result.text,
-      sources: result.sources,
+      sources,
       status: action === "generate_article" ? "draft_only" : "completed",
       model,
     });
