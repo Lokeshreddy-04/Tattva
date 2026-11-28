@@ -18,7 +18,7 @@ From the project root, run:
 
 ```bash
 supabase secrets set GEMINI_API_KEY=your_gemini_api_key
-supabase secrets set GEMINI_MODEL=gemini-2.5-flash
+supabase secrets set GEMINI_MODEL=gemini-3.8-flash
 ```
 
 Supabase provides `SUPABASE_URL` and `SUPABASE_ANON_KEY` to Edge Functions. If configuring them manually in a local environment, use the project values.
