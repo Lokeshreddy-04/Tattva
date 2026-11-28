@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { ArrowLeft, FileUp, Pencil, Plus, RefreshCw, Save, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import AdminAIStudio from './AdminAIStudio'
 
 type ArticleStatus = 'draft' | 'review' | 'published'
 type Article = {
@@ -108,6 +109,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   return <main className="admin-page">
     <div className="admin-top"><button className="back-link" onClick={onBack}><ArrowLeft size={15}/> Back to TATTVA</button><span className="section-kicker">TATTVA EDITORIAL WORKSPACE</span></div>
     <div className="admin-heading"><div><span className="section-kicker">CONTENT MANAGEMENT</span><h1>Article library.</h1><p>Write, review and publish knowledge worth sharing.</p></div><button className="primary-btn" onClick={startNew}><Plus size={16}/> New article</button></div>
+    <AdminAIStudio onDraftReady={generated => { setDraft({ slug: '', title: generated.title, category: generated.category, excerpt: generated.excerpt, hero_image: '', content: generated.content, sources: generated.sources, status: 'draft' }); setEditing(true); setMessage('AI draft loaded into the editor. Verify every claim and source before saving.'); setError('') }} />
     <div className="admin-stats">{(['all','draft','review','published'] as const).map(key=><button key={key} className={filter===key?'admin-stat active':'admin-stat'} onClick={()=>setFilter(key)}><b>{counts[key]}</b><span>{key==='all'?'All articles':key}</span></button>)}</div>
     {message && <p className="admin-message">{message}</p>}{error && <p className="auth-error">{error}</p>}
     {editing && <form className="admin-editor" onSubmit={save}>
