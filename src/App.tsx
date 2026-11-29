@@ -42,7 +42,7 @@ function App() {
   const [adminView,setAdminView] = useState(window.location.hash === '#admin')
   const [publishedArticles,setPublishedArticles] = useState<Story[]>([])
   const [selectedArticle,setSelectedArticle] = useState<{content:string;sources:{label:string;url:string}[]}|null>(null)
-  const allStories = useMemo(()=>[...stories,...publishedArticles],[publishedArticles])
+  const allStories = useMemo(()=>[...publishedArticles,...stories],[publishedArticles])
   const filtered = useMemo(()=>allStories.filter(s=>(active==='All topics'||s.category.toLowerCase()===active.toLowerCase()) && (s.title+' '+s.excerpt).toLowerCase().includes(query.toLowerCase())),[active,query])
   useEffect(()=>{
     if(!supabase)return
