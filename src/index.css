@@ -95,3 +95,49 @@
 .admin-image-preview small{font-size:9px;color:var(--muted)}
 @media(max-width:850px){.publication-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.discover-toolbar{align-items:stretch;flex-direction:column}.discover-cards .publication-card img{height:170px}}
 @media(max-width:620px){.publication-home,.discover-page{padding:35px 20px 55px}.publication-heading{padding:15px 0 35px}.publication-heading h1,.discover-title h1{font-size:45px}.publication-cards,.discover-cards{grid-template-columns:1fr}.publication-card img,.discover-cards .publication-card img{height:210px}.shelf-heading h2{font-size:25px}.app-library{padding:0 20px 40px}.welcome-card{padding:30px 23px}.welcome-card h2{font-size:29px}.floating-ai{right:14px;bottom:14px}.floating-ai-trigger{width:49px;height:49px}}
+
+/* TATTVA — warm minimal editorial theme */
+:root{color-scheme:light}
+.app{
+  --bg:#f5f4ef;
+  --paper:#fcfbf8;
+  --ink:#292d28;
+  --muted:#85877f;
+  --line:#e7e6de;
+  --green:#74836d;
+  --pale:#e9ede6;
+}
+.app.dark{
+  --bg:#171b18;
+  --paper:#202621;
+  --ink:#edf0e9;
+  --muted:#a5ada2;
+  --line:#343c35;
+  --green:#a8b99e;
+  --pale:#29332b;
+}
+body{background:#f5f4ef}
+.brand-mark,.byline-mark{background:#74836d}
+.primary-btn,.floating-ai-trigger{background:#74836d}
+.primary-btn:hover,.floating-ai-trigger:hover{background:#65765f}
+.category.active,.category:hover{background:#74836d;border-color:#74836d}
+.article-action.active,.reaction-btn.selected{color:#66785f;border-color:#8d9b85}
+.reaction-btn.selected{background:#e9ede6}
+.image-label{background:#fcfbf8;color:#66785f}
+.floating-ai-panel,.welcome-card,.auth-dialog{border-radius:14px}
+.publication-card{border-radius:12px;padding:11px;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.publication-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #2833260d;border-color:#d9ddd4}
+.publication-card img{border-radius:7px}
+.publication-heading .primary-btn,.primary-btn,.outline-btn,.category,.article-action,.reaction-btn,.floating-ai-trigger{border-radius:8px}
+.search-box input:focus,.floating-ai-input input:focus,.admin-editor input:focus,.admin-editor textarea:focus,.admin-editor select:focus{outline:2px solid #aab6a2;outline-offset:2px}
+.topbar{border-color:var(--line)}
+.nav-page-link:hover,.nav a:hover,.sign-in:hover,.text-link:hover,.story-link:hover,.mini-link:hover{color:var(--green)}
+.article-takeaway,.admin-stat.active{background:var(--pale)}
+.publication-empty,.admin-editor,.admin-ai-studio{border-radius:12px}
+.welcome-card{border:1px solid var(--line)}
+.floating-ai-trigger{box-shadow:0 8px 24px #28332620}
+footer{border-top:1px solid var(--line);padding-top:24px}
+.app.dark .publication-card:hover{border-color:#53604f;box-shadow:0 12px 28px #0003}
+.app.dark .reaction-btn.selected{background:var(--pale);color:var(--green)}
+.app.dark .image-label{background:#202621;color:var(--green)}
+@media(prefers-reduced-motion:reduce){.publication-card,.app{transition:none}.publication-card:hover{transform:none}}
