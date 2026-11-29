@@ -51,6 +51,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   const [articles, setArticles] = useState<Article[]>([])
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [editing, setEditing] = useState(false)
+  const [originalSlug, setOriginalSlug] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -67,8 +68,8 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   useEffect(() => { void load() }, [])
   const counts = useMemo(() => ({ all: articles.length, draft: articles.filter(a => a.status === 'draft').length, review: articles.filter(a => a.status === 'review').length, published: articles.filter(a => a.status === 'published').length }), [articles])
   const visible = filter === 'all' ? articles : articles.filter(a => a.status === filter)
-  const startNew = () => { setDraft(emptyDraft); setEditing(true); setMessage(''); setError('') }
-  const edit = (article: Article) => { setDraft({ slug: article.slug, title: article.title, category: article.category, excerpt: article.excerpt, hero_image: article.hero_image || '', content: article.content, sources: article.sources || [], status: article.status }); setEditing(true); setMessage(''); setError('') }
+  const startNew = () => { setDraft(emptyDraft); setOriginalSlug(null); setEditing(true); setMessage(''); setError('') }
+  const edit = (article: Article) => { setDraft({ slug: article.slug, title: article.title, category: article.category, excerpt: article.excerpt, hero_image: article.hero_image || '', content: article.content, sources: article.sources || [], status: article.status }); setOriginalSlug(article.slug); setEditing(true); setMessage(''); setError('') }
   const save = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase) return
@@ -76,7 +77,10 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
     if (!slug || !draft.title.trim() || !draft.excerpt.trim() || !draft.content.trim()) { setError('Add a title, slug, excerpt and article content.'); return }
     setBusy(true); setError(''); setMessage('')
     const payload = { ...draft, slug, title: draft.title.trim(), excerpt: draft.excerpt.trim(), author_id: (await supabase.auth.getUser()).data.user?.id || null, published_at: draft.status === 'published' ? new Date().toISOString() : null, updated_at: new Date().toISOString() }
-    const { error: saveError } = await supabase.from('articles').insert(payload)
+    const saveQuery = originalSlug
+      ? supabase.from('articles').update(payload).eq('slug', originalSlug)
+      : supabase.from('articles').insert(payload)
+    const { error: saveError } = await saveQuery
     setBusy(false)
     if (saveError) { setError(saveError.message); return }
     setMessage('Article saved.'); setEditing(false); await load()
@@ -109,11 +113,11 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   return <main className="admin-page">
     <div className="admin-top"><button className="back-link" onClick={onBack}><ArrowLeft size={15}/> Back to TATTVA</button><span className="section-kicker">TATTVA EDITORIAL WORKSPACE</span></div>
     <div className="admin-heading"><div><span className="section-kicker">CONTENT MANAGEMENT</span><h1>Article library.</h1><p>Write, review and publish knowledge worth sharing.</p></div><button className="primary-btn" onClick={startNew}><Plus size={16}/> New article</button></div>
-    <AdminAIStudio onDraftReady={generated => { setDraft({ slug: '', title: generated.title, category: generated.category, excerpt: generated.excerpt, hero_image: '', content: generated.content, sources: generated.sources, status: 'draft' }); setEditing(true); setMessage('AI draft loaded into the editor. Verify every claim and source before saving.'); setError('') }} />
+    <AdminAIStudio onDraftReady={generated => { setOriginalSlug(null); setDraft({ slug: '', title: generated.title, category: generated.category, excerpt: generated.excerpt, hero_image: '', content: generated.content, sources: generated.sources, status: 'draft' }); setEditing(true); setMessage('AI draft loaded into the editor. Verify every claim and source before saving.'); setError('') }} />
     <div className="admin-stats">{(['all','draft','review','published'] as const).map(key=><button key={key} className={filter===key?'admin-stat active':'admin-stat'} onClick={()=>setFilter(key)}><b>{counts[key]}</b><span>{key==='all'?'All articles':key}</span></button>)}</div>
     {message && <p className="admin-message">{message}</p>}{error && <p className="auth-error">{error}</p>}
     {editing && <form className="admin-editor" onSubmit={save}>
-      <div className="admin-editor-heading"><h2>{draft.slug ? 'Edit article' : 'Create an article'}</h2><button type="button" className="admin-text-button" onClick={()=>setEditing(false)}>Cancel</button></div>
+      <div className="admin-editor-heading"><h2>{originalSlug ? 'Edit article' : 'Create an article'}</h2><button type="button" className="admin-text-button" onClick={()=>setEditing(false)}>Cancel</button></div>
       <label>Article title<input required value={draft.title} onChange={e=>setDraft(v=>({...v,title:e.target.value,slug:v.slug || makeSlug(e.target.value)}))} placeholder="A clear, engaging headline"/></label>
       <div className="admin-form-grid"><label>URL slug<input value={draft.slug} onChange={e=>setDraft(v=>({...v,slug:makeSlug(e.target.value)}))} placeholder="article-url-slug"/></label><label>Category<select value={draft.category} onChange={e=>setDraft(v=>({...v,category:e.target.value}))}>{categories.map(c=><option key={c}>{c}</option>)}</select></label></div>
       <label>Short description<textarea required rows={2} value={draft.excerpt} onChange={e=>setDraft(v=>({...v,excerpt:e.target.value}))} placeholder="What will readers learn?"/></label>
