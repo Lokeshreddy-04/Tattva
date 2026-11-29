@@ -67,7 +67,7 @@ function App() {
       setPublishedArticles((data||[]).map(a=>({id:a.slug,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image?.trim()||categoryImage(a.category),tag:a.slug,authorId:a.author_id,authorName:a.author_name||'TATTVA Editorial'})))
     }
     void loadPublished()
-  },[])
+  },[adminView])
   useEffect(()=>{
     if(!supabase||!session?.user)return
     supabase.from('editor_follows').select('editor_id').eq('follower_id',session.user.id).then(({data})=>setFollowedEditors((data||[]).map(row=>row.editor_id)))
