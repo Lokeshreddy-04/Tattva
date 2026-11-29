@@ -38,7 +38,8 @@ function extractSources(data: any) {
 
 async function callGemini(prompt: string, apiKey: string, model: string) {
   const enableGoogleSearch = Deno.env.get("GEMINI_ENABLE_SEARCH") === "true";
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const fallbackModel = Deno.env.get("GEMINI_FALLBACK_MODEL") ?? "gemini-3.5-flash-lite";
+  const models = fallbackModel && fallbackModel !== model ? [model, fallbackModel] : [model];
   const requestBody = JSON.stringify({
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     ...(enableGoogleSearch ? { tools: [{ google_search: {} }] } : {}),
@@ -48,35 +49,51 @@ async function callGemini(prompt: string, apiKey: string, model: string) {
     },
   });
 
-  // Gemini can temporarily return 503 when a model is under heavy demand.
-  // Retry only that transient server-capacity error, with bounded backoff.
-  let response: Response | undefined;
-  let data: any = {};
-  for (let attempt = 0; attempt < 3; attempt++) {
-    response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: requestBody,
-    });
-    data = await response.json().catch(() => ({}));
-    if (response.ok || response.status !== 503 || attempt === 2) break;
-    const delayMs = 1200 * (2 ** attempt) + Math.floor(Math.random() * 500);
-    console.warn(`Gemini returned 503; retrying attempt ${attempt + 2}/3 after ${delayMs}ms.`);
-    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  let lastStatus = 0;
+  let lastData: any = {};
+  for (const [modelIndex, activeModel] of models.entries()) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const attempts = modelIndex === 0 ? 3 : 1;
+
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: requestBody,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        const text = extractText(data);
+        if (!text) throw new Error("The AI service returned an empty response.");
+        return { text, sources: extractSources(data), model: activeModel };
+      }
+
+      lastStatus = response.status;
+      lastData = data;
+      console.error("Gemini request failed", activeModel, response.status, data?.error?.status, data?.error?.message);
+
+      if (response.status !== 503) {
+        throw new Error(response.status === 429
+          ? "AI service is busy. Please try again later."
+          : "The AI service could not complete this request.");
+      }
+
+      if (attempt < attempts - 1) {
+        const delayMs = 1200 * (2 ** attempt) + Math.floor(Math.random() * 500);
+        console.warn(`Gemini returned 503 for ${activeModel}; retrying attempt ${attempt + 2}/${attempts} after ${delayMs}ms.`);
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+
+    if (modelIndex < models.length - 1) {
+      console.warn(`Gemini primary model ${activeModel} remains unavailable; trying fallback model ${models[modelIndex + 1]}.`);
+    }
   }
 
-  if (!response?.ok) {
-    console.error("Gemini request failed", response?.status, data?.error?.status, data?.error?.message);
-    throw new Error(response?.status === 429
-      ? "AI service is busy. Please try again later."
-      : response?.status === 503
-        ? "Gemini is temporarily overloaded. Please try again in a minute."
-        : "The AI service could not complete this request.");
-  }
-
-  const text = extractText(data);
-  if (!text) throw new Error("The AI service returned an empty response.");
-  return { text, sources: extractSources(data) };
+  console.error("All configured Gemini models failed", lastStatus, lastData?.error?.status, lastData?.error?.message);
+  throw new Error(lastStatus === 503
+    ? "The AI models are temporarily overloaded. Please try again in a minute."
+    : "The AI service could not complete this request.");
 }
 
 function validateInput(action: unknown, input: any): action is Action {
@@ -172,7 +189,7 @@ Deno.serve(async (request) => {
       result: result.text,
       sources,
       status: action === "generate_article" ? "draft_only" : "completed",
-      model,
+      model: result.model,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected AI service error.";
