@@ -8,6 +8,7 @@ type ArticleStatus = 'draft' | 'review' | 'published'
 type Article = {
   slug: string
   title: string
+  author_name: string
   category: string
   excerpt: string
   hero_image: string
@@ -17,7 +18,7 @@ type Article = {
   updated_at: string
 }
 type Draft = Omit<Article, 'updated_at'>
-const emptyDraft: Draft = { slug: '', title: '', category: 'History', excerpt: '', hero_image: '', content: '', sources: [], status: 'draft' }
+const emptyDraft: Draft = { slug: '', title: '', author_name: 'TATTVA Editorial', category: 'History', excerpt: '', hero_image: '', content: '', sources: [], status: 'draft' }
 const categories = ['History', 'Indian History', 'World History', 'Geography', 'Science', 'Biology', 'Culture', 'Society', 'Governance', 'Humanities', 'Technology', 'World']
 
 function makeSlug(value: string) {
@@ -69,14 +70,14 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   const counts = useMemo(() => ({ all: articles.length, draft: articles.filter(a => a.status === 'draft').length, review: articles.filter(a => a.status === 'review').length, published: articles.filter(a => a.status === 'published').length }), [articles])
   const visible = filter === 'all' ? articles : articles.filter(a => a.status === filter)
   const startNew = () => { setDraft(emptyDraft); setOriginalSlug(null); setEditing(true); setMessage(''); setError('') }
-  const edit = (article: Article) => { setDraft({ slug: article.slug, title: article.title, category: article.category, excerpt: article.excerpt, hero_image: article.hero_image || '', content: article.content, sources: article.sources || [], status: article.status }); setOriginalSlug(article.slug); setEditing(true); setMessage(''); setError('') }
+  const edit = (article: Article) => { setDraft({ slug: article.slug, title: article.title, author_name: article.author_name || 'TATTVA Editorial', category: article.category, excerpt: article.excerpt, hero_image: article.hero_image || '', content: article.content, sources: article.sources || [], status: article.status }); setOriginalSlug(article.slug); setEditing(true); setMessage(''); setError('') }
   const save = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase) return
     const slug = draft.slug ? makeSlug(draft.slug) : makeSlug(draft.title)
     if (!slug || !draft.title.trim() || !draft.excerpt.trim() || !draft.content.trim()) { setError('Add a title, slug, excerpt and article content.'); return }
     setBusy(true); setError(''); setMessage('')
-    const payload = { ...draft, slug, title: draft.title.trim(), excerpt: draft.excerpt.trim(), author_id: (await supabase.auth.getUser()).data.user?.id || null, published_at: draft.status === 'published' ? new Date().toISOString() : null, updated_at: new Date().toISOString() }
+    const payload = { ...draft, slug, title: draft.title.trim(), author_name: draft.author_name.trim() || 'TATTVA Editorial', excerpt: draft.excerpt.trim(), author_id: (await supabase.auth.getUser()).data.user?.id || null, published_at: draft.status === 'published' ? new Date().toISOString() : null, updated_at: new Date().toISOString() }
     const saveQuery = originalSlug
       ? supabase.from('articles').update(payload).eq('slug', originalSlug)
       : supabase.from('articles').insert(payload)
@@ -119,6 +120,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
     {editing && <form className="admin-editor" onSubmit={save}>
       <div className="admin-editor-heading"><h2>{originalSlug ? 'Edit article' : 'Create an article'}</h2><button type="button" className="admin-text-button" onClick={()=>setEditing(false)}>Cancel</button></div>
       <label>Article title<input required value={draft.title} onChange={e=>setDraft(v=>({...v,title:e.target.value,slug:v.slug || makeSlug(e.target.value)}))} placeholder="A clear, engaging headline"/></label>
+      <label>Editor name<input value={draft.author_name} onChange={e=>setDraft(v=>({...v,author_name:e.target.value}))} placeholder="Editor display name"/></label>
       <div className="admin-form-grid"><label>URL slug<input value={draft.slug} onChange={e=>setDraft(v=>({...v,slug:makeSlug(e.target.value)}))} placeholder="article-url-slug"/></label><label>Category<select value={draft.category} onChange={e=>setDraft(v=>({...v,category:e.target.value}))}>{categories.map(c=><option key={c}>{c}</option>)}</select></label></div>
       <label>Short description<textarea required rows={2} value={draft.excerpt} onChange={e=>setDraft(v=>({...v,excerpt:e.target.value}))} placeholder="What will readers learn?"/></label>
       <label>Hero image URL<input type="url" value={draft.hero_image} onChange={e=>setDraft(v=>({...v,hero_image:e.target.value}))} placeholder="https://…"/></label>
