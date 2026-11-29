@@ -39,25 +39,39 @@ function extractSources(data: any) {
 async function callGemini(prompt: string, apiKey: string, model: string) {
   const enableGoogleSearch = Deno.env.get("GEMINI_ENABLE_SEARCH") === "true";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      ...(enableGoogleSearch ? { tools: [{ google_search: {} }] } : {}),
-      generationConfig: {
-        temperature: 0.35,
-        maxOutputTokens: 5000,
-      },
-    }),
+  const requestBody = JSON.stringify({
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    ...(enableGoogleSearch ? { tools: [{ google_search: {} }] } : {}),
+    generationConfig: {
+      temperature: 0.35,
+      maxOutputTokens: 5000,
+    },
   });
 
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    console.error("Gemini request failed", response.status, data?.error?.status, data?.error?.message);
-    throw new Error(response.status === 429
+  // Gemini can temporarily return 503 when a model is under heavy demand.
+  // Retry only that transient server-capacity error, with bounded backoff.
+  let response: Response | undefined;
+  let data: any = {};
+  for (let attempt = 0; attempt < 3; attempt++) {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: requestBody,
+    });
+    data = await response.json().catch(() => ({}));
+    if (response.ok || response.status !== 503 || attempt === 2) break;
+    const delayMs = 1200 * (2 ** attempt) + Math.floor(Math.random() * 500);
+    console.warn(`Gemini returned 503; retrying attempt ${attempt + 2}/3 after ${delayMs}ms.`);
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+
+  if (!response?.ok) {
+    console.error("Gemini request failed", response?.status, data?.error?.status, data?.error?.message);
+    throw new Error(response?.status === 429
       ? "AI service is busy. Please try again later."
-      : "The AI service could not complete this request.");
+      : response?.status === 503
+        ? "Gemini is temporarily overloaded. Please try again in a minute."
+        : "The AI service could not complete this request.");
   }
 
   const text = extractText(data);
