@@ -17,7 +17,6 @@ const categoryImage = (category: string) => {
   if (value.includes('politics') || value.includes('governance')) return 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=1200&q=85'
   return 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=1200&q=85'
 }
-const questions = ['Why did the Indus Valley cities decline?','How does the human brain form memories?','What makes the monsoon so important to India?']
 const articleSections = [
   { heading: 'A city beside the Indus', paragraphs: ['Mohenjo-daro was one of the major urban centres of the Indus civilization. Its remains lie in the Indus valley in present-day Sindh, Pakistan. The city flourished during the third millennium BCE, and its scale and careful layout offer a rare view into urban life thousands of years ago.', 'The site was brought to wider archaeological attention in 1922. Excavations revealed a substantial settlement with public and residential spaces, streets, wells and carefully made brick structures.'] },
   { heading: 'Planning written into the streets', paragraphs: ['One of the clearest features of Mohenjo-daro is the order of its street plan. In the lower town, streets intersect at right angles and buildings follow a highly organised layout. UNESCO describes this as evidence of early town planning.', 'Water management was part of that urban design. Archaeologists have documented wells, bathing areas, soak pits and an elaborate drainage system. These remains show that sanitation and the movement of water mattered in the everyday organisation of the city.'] },
@@ -61,8 +60,9 @@ function App() {
   },[session?.user.id])
   useEffect(()=>{
     if(!supabase)return
+    const client = supabase
     const loadPublished = async () => {
-      const {data,error} = await supabase.from('articles').select('slug,title,category,excerpt,hero_image,author_id,author_name').eq('status','published').order('published_at',{ascending:false})
+      const {data,error} = await client.from('articles').select('slug,title,category,excerpt,hero_image,author_id,author_name').eq('status','published').order('published_at',{ascending:false})
       if(error){console.error('TATTVA published articles:',error.message);return}
       setPublishedArticles((data||[]).map(a=>({id:a.slug,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image?.trim()||categoryImage(a.category),tag:a.slug,authorId:a.author_id,authorName:a.author_name||'TATTVA Editorial'})))
     }
