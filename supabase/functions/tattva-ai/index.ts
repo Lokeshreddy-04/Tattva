@@ -50,18 +50,33 @@ async function callGemini(prompt: string, apiKey: string, model: string) {
   });
 
   let lastStatus = 0;
-  let lastData: any = {};
+  let lastMessage = "";
   for (const [modelIndex, activeModel] of models.entries()) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const attempts = modelIndex === 0 ? 3 : 1;
+    // Keep the complete operation comfortably below Supabase's 150-second
+    // Free-plan wall-clock limit, including retries and fallback.
+    const attempts = modelIndex === 0 ? 2 : 1;
+    let moveToFallback = false;
 
     for (let attempt = 0; attempt < attempts; attempt++) {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: requestBody,
-      });
-      const data = await response.json().catch(() => ({}));
+      let response: Response;
+      let data: any;
+      try {
+        response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: requestBody,
+          signal: AbortSignal.timeout(22000),
+        });
+        data = await response.json().catch(() => ({}));
+      } catch (error) {
+        lastStatus = 504;
+        lastMessage = error instanceof Error ? error.message : "Gemini request timed out.";
+        console.error(`Gemini request timed out or failed for ${activeModel}.`, lastMessage);
+        moveToFallback = true;
+        break;
+      }
+
       if (response.ok) {
         const text = extractText(data);
         if (!text) throw new Error("The AI service returned an empty response.");
@@ -69,30 +84,33 @@ async function callGemini(prompt: string, apiKey: string, model: string) {
       }
 
       lastStatus = response.status;
-      lastData = data;
-      console.error("Gemini request failed", activeModel, response.status, data?.error?.status, data?.error?.message);
+      lastMessage = data?.error?.message ?? response.statusText;
+      console.error("Gemini request failed", activeModel, response.status, data?.error?.status, lastMessage);
 
+      if (response.status === 429) {
+        throw new Error("AI service is busy. Please try again later.");
+      }
       if (response.status !== 503) {
-        throw new Error(response.status === 429
-          ? "AI service is busy. Please try again later."
-          : "The AI service could not complete this request.");
+        moveToFallback = true;
+        break;
       }
 
       if (attempt < attempts - 1) {
-        const delayMs = 1200 * (2 ** attempt) + Math.floor(Math.random() * 500);
-        console.warn(`Gemini returned 503 for ${activeModel}; retrying attempt ${attempt + 2}/${attempts} after ${delayMs}ms.`);
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        console.warn(`Gemini returned 503 for ${activeModel}; retrying once after 1000ms.`);
+        await new Promise((resolve) => setTimeout(resolve, 1000));
       }
     }
 
-    if (modelIndex < models.length - 1) {
-      console.warn(`Gemini primary model ${activeModel} remains unavailable; trying fallback model ${models[modelIndex + 1]}.`);
+    if (modelIndex < models.length - 1 && (moveToFallback || lastStatus === 503 || lastStatus === 504)) {
+      console.warn(`Gemini primary model ${activeModel} is unavailable; trying fallback model ${models[modelIndex + 1]}.`);
+      continue;
     }
+    if (modelIndex === models.length - 1) break;
   }
 
-  console.error("All configured Gemini models failed", lastStatus, lastData?.error?.status, lastData?.error?.message);
-  throw new Error(lastStatus === 503
-    ? "The AI models are temporarily overloaded. Please try again in a minute."
+  console.error("All configured Gemini models failed", lastStatus, lastMessage);
+  throw new Error(lastStatus === 503 || lastStatus === 504
+    ? "The AI service is taking too long or is temporarily overloaded. Please try again in a minute."
     : "The AI service could not complete this request.");
 }
 
