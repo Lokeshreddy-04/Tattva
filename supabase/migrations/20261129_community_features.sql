@@ -37,3 +37,8 @@ create policy "Users can unfollow editors" on public.editor_follows for delete t
 
 create index if not exists article_reactions_slug_idx on public.article_reactions(article_slug);
 create index if not exists editor_follows_editor_idx on public.editor_follows(editor_id);
+
+-- Ensure the client roles have the table privileges required before RLS policies are evaluated.
+grant select on public.article_reactions to anon, authenticated;
+grant insert, update, delete on public.article_reactions to authenticated;
+grant select, insert, delete on public.editor_follows to authenticated;
