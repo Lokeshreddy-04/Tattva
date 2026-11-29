@@ -50,6 +50,7 @@ function App() {
   const [readingProgress,setReadingProgress] = useState(0)
   const [session,setSession] = useState<Session | null>(null)
   const [authOpen,setAuthOpen] = useState(false)
+  const [authInitialMode,setAuthInitialMode] = useState<'signin'|'signup'>('signin')
   const [isAdmin,setIsAdmin] = useState(false)
   const [adminView,setAdminView] = useState(window.location.hash === '#admin')
   const [publishedArticles,setPublishedArticles] = useState<Story[]>([])
@@ -71,12 +72,9 @@ function App() {
   useEffect(()=>{
     if(!supabase)return
     const loadPublished = async () => {
-      const {data,error} = await supabase.from('articles').select('slug,title,category,excerpt,hero_image,author_id').eq('status','published').order('published_at',{ascending:false})
+      const {data,error} = await supabase.from('articles').select('slug,title,category,excerpt,hero_image,author_id,author_name').eq('status','published').order('published_at',{ascending:false})
       if(error){console.error('TATTVA published articles:',error.message);return}
-      const ids = [...new Set((data||[]).map(a=>a.author_id).filter(Boolean))]
-      let profiles: {id:string;display_name:string|null}[] = []
-      if(ids.length){const result=await supabase.from('profiles').select('id,display_name').in('id',ids);profiles=(result.data||[]) as typeof profiles}
-      setPublishedArticles((data||[]).map(a=>({id:a.slug,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image?.trim()||categoryImage(a.category),tag:a.slug,authorId:a.author_id,authorName:profiles.find(p=>p.id===a.author_id)?.display_name||'TATTVA Editorial'})))
+      setPublishedArticles((data||[]).map(a=>({id:a.slug,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image?.trim()||categoryImage(a.category),tag:a.slug,authorId:a.author_id,authorName:a.author_name||'TATTVA Editorial'})))
     }
     void loadPublished()
   },[])
@@ -150,10 +148,11 @@ function App() {
       </section>
       }
     </main>
+    <section className="library-section app-library" id="library"><div className="library-strip"><div className="library-icon"><Bookmark size={20}/></div><div><span className="section-kicker">YOUR PERSONAL COLLECTION</span><b>My Library</b><p>{session ? "Signed in as " + session.user.email + ". Your saved stories sync to your account." : "Sign in to keep your saved stories across devices."}</p></div><span className="saved-count">{saved.length} saved</span></div><div className="library-heading"><h2>Saved stories</h2><span>{saved.length} {saved.length===1?'article':'articles'}</span></div>{!session?<div className="library-empty"><p>Sign in to view and sync your personal reading library.</p><button className="primary-btn" onClick={()=>setAuthOpen(true)}>Sign in <ArrowRight size={15}/></button></div>:saved.length===0?<div className="library-empty"><p>Your library is waiting. Save an article to find it here.</p></div>:<div className="library-list">{allStories.filter(story=>saved.includes(story.id)).map(story=><article className="library-item" key={story.id}><img src={story.image} alt={story.title}/><div className="library-item-copy"><div className="story-meta">{story.category} · {story.time}</div><h3>{story.title}</h3><p>{story.excerpt}</p><button className="mini-link" onClick={()=>openArticle(story)}>Read article <ArrowRight size={14}/></button></div><button className="library-remove" onClick={()=>toggleSave(story.id)} aria-label="Remove saved story"><X size={17}/></button></article>)}</div>}</section>
 
     </>}
-    {authOpen&&<AuthModal session={session} onClose={()=>setAuthOpen(false)} onSession={setSession}/>}
-    {welcomeOpen&&<div className="welcome-backdrop"><section className="welcome-card"><span className="brand-mark">t.</span><span className="section-kicker">WELCOME TO TATTVA</span><h2>A curious mind is always welcome.</h2><p>Create a free account to save stories, react and follow editors — or continue as a guest and start reading.</p><button className="primary-btn" onClick={()=>{setWelcomeOpen(false);setAuthOpen(true);localStorage.setItem('tattva-visitor-choice','account')}}>Create an account <ArrowRight size={16}/></button><button className="guest-btn" onClick={()=>{setWelcomeOpen(false);localStorage.setItem('tattva-visitor-choice','guest')}}>Continue as a guest</button></section></div>}
+    {authOpen&&<AuthModal session={session} initialMode={authInitialMode} onClose={()=>setAuthOpen(false)} onSession={setSession}/>}
+    {welcomeOpen&&<div className="welcome-backdrop"><section className="welcome-card"><span className="brand-mark">t.</span><span className="section-kicker">WELCOME TO TATTVA</span><h2>A curious mind is always welcome.</h2><p>Create a free account to save stories, react and follow editors — or continue as a guest and start reading.</p><button className="primary-btn" onClick={()=>{setWelcomeOpen(false);setAuthInitialMode('signup');setAuthOpen(true);localStorage.setItem('tattva-visitor-choice','account')}}>Create an account <ArrowRight size={16}/></button><button className="guest-btn" onClick={()=>{setWelcomeOpen(false);localStorage.setItem('tattva-visitor-choice','guest')}}>Continue as a guest</button></section></div>}
     <div className="floating-ai">
       {aiOpen&&<section className="floating-ai-panel"><div className="floating-ai-head"><b><Sparkles size={16}/> Explore with AI</b><button onClick={()=>setAiOpen(false)} aria-label="Close AI assistant"><X size={17}/></button></div><div className="floating-ai-messages">{chatMessages.slice(-8).map((m,i)=><p className={m.role==='user'?'float-user':'float-answer'} key={i}>{m.content}</p>)}{answerBusy&&<p className="float-answer">Thinking…</p>}</div><form className="floating-ai-input" onSubmit={e=>{e.preventDefault();void explore(ask);}}><input value={ask} onChange={e=>setAsk(e.target.value)} placeholder="Ask TATTVA anything…"/><button disabled={answerBusy} aria-label="Send question"><Send size={16}/></button></form></section>}
       <button className="floating-ai-trigger" onClick={()=>setAiOpen(v=>!v)} aria-label="Explore with AI"><Sparkles size={21}/></button>
