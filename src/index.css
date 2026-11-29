@@ -208,3 +208,38 @@ body{background:#f3f7fb}
   .nav{align-items:flex-start;gap:12px}
   .nav-icon-link{width:44px;height:44px}
 }
+
+
+/* Mobile: keep the glass navigation visible in a bottom icon row */
+@media(max-width:620px){
+  .topbar{position:relative}
+  .topbar .nav,
+  .topbar .nav.open{
+    display:flex !important;
+    position:fixed;
+    top:auto;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index:100;
+    width:100%;
+    min-height:68px;
+    padding:9px max(14px, env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    margin:0;
+    flex-direction:row;
+    align-items:center;
+    justify-content:space-around;
+    gap:8px;
+    background:rgba(255,255,255,.94);
+    border-top:1px solid var(--line);
+    border-bottom:0;
+    box-shadow:0 -5px 24px rgba(55,88,116,.09);
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+  }
+  .app.dark .topbar .nav,
+  .app.dark .topbar .nav.open{background:rgba(29,42,55,.95)}
+  .topbar .nav-icon-link{width:44px;height:44px;flex:0 0 44px}
+  .mobile-toggle{display:none !important}
+  .app{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+}
