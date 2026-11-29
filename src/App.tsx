@@ -4,16 +4,10 @@ import { supabase } from './lib/supabase'
 import { runTattvaAI, type TattvaAISource } from './lib/tattvaAI'
 import AuthModal from './components/AuthModal'
 import AdminDashboard from './components/AdminDashboard'
-import { ArrowRight, ArrowUpRight, Bookmark, BookOpen, Check, Clock3, Menu, Moon, Search, Send, Sparkles, Sun, UserRound, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Bookmark, Clock3, Menu, Moon, Search, Send, Sparkles, Sun, UserRound, X } from 'lucide-react'
 
 type Story = { id:number|string; category:string; title:string; excerpt:string; time:string; image:string; tag?:string; authorId?:string|null; authorName?:string }
 type ChatMessage = { role:'user'|'assistant'; content:string; sources?:TattvaAISource[] }
-const stories: Story[] = [
-  {id:1,category:'HISTORY',title:'The cities that planned for a future 4,500 years ago',excerpt:'Inside the remarkable urban imagination of the Indus Valley Civilization — and the questions it still leaves us.',time:'5 min read',image:'https://upload.wikimedia.org/wikipedia/commons/b/b9/Excavated_ruins_of_Mohenjo-daro.jpg',tag:'TODAY’S FEATURE'},
-  {id:2,category:'GEOGRAPHY',title:'How the Himalayas are still rising',excerpt:'The extraordinary collision beneath our feet that continues to shape a continent.',time:'4 min read',image:'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=85'},
-  {id:3,category:'BIOLOGY',title:'The secret life happening inside a single cell',excerpt:'A microscopic world of messages, energy and astonishing coordination.',time:'6 min read',image:'https://images.unsplash.com/photo-1530210124550-912dc1381cb8?auto=format&fit=crop&w=900&q=85'},
-  {id:4,category:'CULTURE',title:'Why stories are one of humanity’s oldest technologies',excerpt:'Long before libraries, stories carried memory, identity and knowledge across generations.',time:'5 min read',image:'https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=900&q=85'},
-]
 const categoryImage = (category: string) => {
   const value = category.toLowerCase()
   if (value.includes('history')) return 'https://images.unsplash.com/photo-1569025690938-a00729c9e1f9?auto=format&fit=crop&w=1200&q=85'
@@ -23,10 +17,7 @@ const categoryImage = (category: string) => {
   if (value.includes('politics') || value.includes('governance')) return 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=1200&q=85'
   return 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=1200&q=85'
 }
-const categories = ['All topics','History','Geography','Biology','Science','Politics','Culture','World']
 const questions = ['Why did the Indus Valley cities decline?','How does the human brain form memories?','What makes the monsoon so important to India?']
-const todayLabel = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date()).toUpperCase()
-const editionLabel = new Date().getHours() >= 16 ? 'EVENING' : 'MORNING'
 const articleSections = [
   { heading: 'A city beside the Indus', paragraphs: ['Mohenjo-daro was one of the major urban centres of the Indus civilization. Its remains lie in the Indus valley in present-day Sindh, Pakistan. The city flourished during the third millennium BCE, and its scale and careful layout offer a rare view into urban life thousands of years ago.', 'The site was brought to wider archaeological attention in 1922. Excavations revealed a substantial settlement with public and residential spaces, streets, wells and carefully made brick structures.'] },
   { heading: 'Planning written into the streets', paragraphs: ['One of the clearest features of Mohenjo-daro is the order of its street plan. In the lower town, streets intersect at right angles and buildings follow a highly organised layout. UNESCO describes this as evidence of early town planning.', 'Water management was part of that urban design. Archaeologists have documented wells, bathing areas, soak pits and an elaborate drainage system. These remains show that sanitation and the movement of water mattered in the everyday organisation of the city.'] },
@@ -45,7 +36,6 @@ function App() {
   const [chatMessages,setChatMessages] = useState<ChatMessage[]>([])
   const [mobileMenu,setMobileMenu] = useState(false)
   const [dark,setDark] = useState(false)
-  const [showAll,setShowAll] = useState(false)
   const [selectedStory,setSelectedStory] = useState<Story | null>(null)
   const [readingProgress,setReadingProgress] = useState(0)
   const [session,setSession] = useState<Session | null>(null)
