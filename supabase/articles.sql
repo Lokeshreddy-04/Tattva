@@ -67,9 +67,18 @@ create index if not exists articles_category_idx on public.articles (category);
 
 alter table public.articles enable row level security;
 drop policy if exists "Published TATTVA articles are public" on public.articles;
-create policy "Published TATTVA articles are public"
+drop policy if exists "Public can read published TATTVA articles" on public.articles;
+drop policy if exists "TATTVA admins can read all articles" on public.articles;
+
+-- Anonymous visitors can read published articles without needing admin permissions.
+create policy "Public can read published TATTVA articles"
   on public.articles for select to anon, authenticated
-  using (status = 'published' or public.is_tattva_admin());
+  using (status = 'published');
+
+-- Signed-in admins can additionally read drafts and articles awaiting review.
+create policy "TATTVA admins can read all articles"
+  on public.articles for select to authenticated
+  using (public.is_tattva_admin());
 
 drop policy if exists "TATTVA admins can insert articles" on public.articles;
 create policy "TATTVA admins can insert articles"
