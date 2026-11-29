@@ -90,7 +90,7 @@ function App() {
     if(!question||answerBusy)return
     setAsk(question)
     if(!session){setChatMessages(current=>[...current,{role:'assistant',content:'Please sign in to use the source-backed knowledge assistant.'}]);setAuthOpen(true);return}
-    const previousMessages=chatMessages.slice(-8).map(({role,content})=>({role,content}))
+    const previousMessages=chatMessages.slice(-8).map(({role,content})=>({role,content:content.slice(-1200)}))
     setChatMessages(current=>[...current,{role:'user',content:question}])
     setAnswerBusy(true)
     try{
