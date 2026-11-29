@@ -4,7 +4,7 @@ import { supabase } from './lib/supabase'
 import { runTattvaAI, type TattvaAISource } from './lib/tattvaAI'
 import AuthModal from './components/AuthModal'
 import AdminDashboard from './components/AdminDashboard'
-import { ArrowRight, ArrowUpRight, Bookmark, Clock3, Menu, Moon, Search, Send, Sparkles, Sun, UserRound, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Bookmark, Clock3, Compass, Home, Info, Menu, Moon, Search, Send, ShieldCheck, Sparkles, Sun, UserRound, X } from 'lucide-react'
 
 type Story = { id:number|string; category:string; title:string; excerpt:string; time:string; image:string; tag?:string; authorId?:string|null; authorName?:string }
 type ChatMessage = { role:'user'|'assistant'; content:string; sources?:TattvaAISource[] }
