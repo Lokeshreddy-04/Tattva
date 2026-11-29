@@ -141,3 +141,38 @@ footer{border-top:1px solid var(--line);padding-top:24px}
 .app.dark .reaction-btn.selected{background:var(--pale);color:var(--green)}
 .app.dark .image-label{background:#202621;color:var(--green)}
 @media(prefers-reduced-motion:reduce){.publication-card,.app{transition:none}.publication-card:hover{transform:none}}
+
+/* TATTVA — soft light-blue editorial palette */
+.app{
+  --bg:#f3f7fb;
+  --paper:#ffffff;
+  --ink:#263442;
+  --muted:#788795;
+  --line:#e2eaf1;
+  --green:#6689aa;
+  --pale:#e8f1f8;
+}
+.app.dark{
+  --bg:#151e28;
+  --paper:#1d2a37;
+  --ink:#edf3f8;
+  --muted:#a6b6c4;
+  --line:#344555;
+  --green:#9fc4e2;
+  --pale:#26394a;
+}
+body{background:#f3f7fb}
+.brand-mark,.byline-mark{background:#6689aa}
+.primary-btn,.floating-ai-trigger{background:#6689aa}
+.primary-btn:hover,.floating-ai-trigger:hover{background:#567b9e}
+.category.active,.category:hover{background:#6689aa;border-color:#6689aa}
+.article-action.active,.reaction-btn.selected{color:#557c9f;border-color:#88a9c4}
+.reaction-btn.selected{background:#e8f1f8}
+.image-label{background:#fff;color:#557c9f}
+.publication-heading h1 em,.explore-intro h2 em{color:var(--green)}
+.article-takeaway,.admin-stat.active{background:var(--pale)}
+.admin-ai-controls input:focus,.admin-ai-controls select:focus{outline-color:#9bbbd4}
+.search-box input:focus,.floating-ai-input input:focus,.admin-editor input:focus,.admin-editor textarea:focus,.admin-editor select:focus{outline:2px solid #a9c7df;outline-offset:2px}
+.app.dark .reaction-btn.selected{background:var(--pale);color:var(--green)}
+.app.dark .image-label{background:#1d2a37;color:var(--green)}
+.publication-card:hover{border-color:#cbddea}
