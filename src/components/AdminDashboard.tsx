@@ -54,6 +54,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   const [editing, setEditing] = useState(false)
   const [originalSlug, setOriginalSlug] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [imageUploading, setImageUploading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
@@ -71,6 +72,26 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   const visible = filter === 'all' ? articles : articles.filter(a => a.status === filter)
   const startNew = () => { setDraft(emptyDraft); setOriginalSlug(null); setEditing(true); setMessage(''); setError('') }
   const edit = (article: Article) => { setDraft({ slug: article.slug, title: article.title, author_name: article.author_name || 'TATTVA Editorial', category: article.category, excerpt: article.excerpt, hero_image: article.hero_image || '', content: article.content, sources: article.sources || [], status: article.status }); setOriginalSlug(article.slug); setEditing(true); setMessage(''); setError('') }
+  const uploadHeroImage = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !supabase) return
+    if (!file.type.startsWith('image/')) { setError('Choose an image file (JPG, PNG, WebP or GIF).'); return }
+    if (file.size > 5 * 1024 * 1024) { setError('Image must be 5 MB or smaller.'); return }
+    setImageUploading(true); setError(''); setMessage('')
+    try {
+      const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
+      const safeSlug = makeSlug(draft.slug || draft.title || 'article') || 'article'
+      const path = safeSlug + '/' + Date.now() + '.' + extension
+      const { error: uploadError } = await supabase.storage.from('article-images').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type })
+      if (uploadError) throw uploadError
+      const { data } = supabase.storage.from('article-images').getPublicUrl(path)
+      setDraft(v => ({ ...v, hero_image: data.publicUrl }))
+      setMessage('Image uploaded successfully. Save the article to apply it.')
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Image upload failed. Check the article-images storage bucket and its policies.')
+    } finally { setImageUploading(false) }
+  }
   const save = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase) return
@@ -123,9 +144,9 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
       <label>Editor name<input value={draft.author_name} onChange={e=>setDraft(v=>({...v,author_name:e.target.value}))} placeholder="Editor display name"/></label>
       <div className="admin-form-grid"><label>URL slug<input value={draft.slug} onChange={e=>setDraft(v=>({...v,slug:makeSlug(e.target.value)}))} placeholder="article-url-slug"/></label><label>Category<select value={draft.category} onChange={e=>setDraft(v=>({...v,category:e.target.value}))}>{categories.map(c=><option key={c}>{c}</option>)}</select></label></div>
       <label>Short description<textarea required rows={2} value={draft.excerpt} onChange={e=>setDraft(v=>({...v,excerpt:e.target.value}))} placeholder="What will readers learn?"/></label>
-      <label>Hero image URL<input type="url" value={draft.hero_image} onChange={e=>setDraft(v=>({...v,hero_image:e.target.value}))} placeholder="https://…"/></label>
-      {draft.hero_image.trim() && <div className="admin-image-preview"><span className="section-kicker">IMAGE PREVIEW</span><img src={draft.hero_image} alt="Article hero preview" onError={e=>{e.currentTarget.style.display='none'}}/><small>Check that this image is relevant and that you have permission to use it.</small></div>}
-      <p className="admin-muted">Optional. If left blank, TATTVA will choose a category-based editorial image automatically. Paste a direct image URL from a source you are allowed to use.</p>
+      <label>Article cover image<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={uploadHeroImage} disabled={imageUploading || busy}/></label>
+      <p className="admin-muted">{imageUploading ? 'Uploading image…' : 'Upload JPG, PNG, WebP or GIF (maximum 5 MB). If no image is uploaded, TATTVA will use its category image.'}</p>
+      {draft.hero_image.trim() && <div className="admin-image-preview"><span className="section-kicker">IMAGE PREVIEW</span><img src={draft.hero_image} alt="Article hero preview"/><button type="button" className="admin-text-button" onClick={()=>setDraft(v=>({...v,hero_image:''}))}>Remove image</button></div>}
       <label>Article content<textarea required rows={14} value={draft.content} onChange={e=>setDraft(v=>({...v,content:e.target.value}))} placeholder="Write the full article here. Separate paragraphs with a blank line."/></label>
       <label>Source URLs (one per line)<textarea rows={3} value={draft.sources.map(s=>s.url).join('\n')} onChange={e=>setDraft(v=>({...v,sources:e.target.value.split('\n').map(url=>url.trim()).filter(Boolean).map(url=>({label:url,url}))}))} placeholder="https://reliable-source.example/article"/></label>
       <div className="admin-form-grid"><label>Publishing status<select value={draft.status} onChange={e=>setDraft(v=>({...v,status:e.target.value as ArticleStatus}))}><option value="draft">Draft</option><option value="review">Ready for review</option><option value="published">Published</option></select></label><div className="admin-form-actions"><button className="primary-btn" disabled={busy}><Save size={15}/>{busy?'Saving…':'Save article'}</button></div></div>
