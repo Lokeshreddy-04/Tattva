@@ -4,9 +4,9 @@ import { ArrowRight, LogOut, X } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 
-type Props = { session: Session | null; onClose: () => void; onSession: (session: Session | null) => void }
-export default function AuthModal({session,onClose,onSession}:Props) {
-  const [mode,setMode]=useState<'signin'|'signup'>('signin')
+type Props = { session: Session | null; initialMode?: 'signin'|'signup'; onClose: () => void; onSession: (session: Session | null) => void }
+export default function AuthModal({session,initialMode='signin',onClose,onSession}:Props) {
+  const [mode,setMode]=useState<'signin'|'signup'>(initialMode)
   const [email,setEmail]=useState('')
   const [password,setPassword]=useState('')
   const [message,setMessage]=useState('')
