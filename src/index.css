@@ -265,3 +265,20 @@ body{background:#f3f7fb}
 .answer-sources a{display:flex;align-items:center;gap:6px;font-size:10px;line-height:1.4;color:var(--green);text-decoration:none;overflow-wrap:anywhere}
 .answer-followups button{display:flex;align-items:flex-start;justify-content:space-between;gap:7px;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:10px/1.45 'DM Sans',sans-serif;text-align:left;cursor:pointer}
 .answer-followups button:hover{border-color:var(--green)}
+
+
+/* Admin bulk article selection */
+.admin-select-all{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font:600 10px 'DM Sans';white-space:nowrap;cursor:pointer}
+.admin-select-all input,.admin-select-checkbox input{width:15px;height:15px;accent-color:var(--green);cursor:pointer}
+.admin-delete-selected{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;border:1px solid #b85d55;border-radius:8px;background:#fff7f5;color:#a6423a;font:600 10px 'DM Sans';cursor:pointer;white-space:nowrap}
+.admin-delete-selected:disabled{opacity:.55;cursor:wait}
+.admin-select-checkbox{display:flex;align-items:center;justify-content:center;flex:0 0 22px;cursor:pointer}
+.admin-article-row:has(.admin-select-checkbox input:checked){background:var(--pale)}
+@media(max-width:620px){
+  .admin-tools{flex-wrap:wrap}
+  .admin-select-all{margin-right:auto}
+  .admin-tools .outline-btn{font-size:9px;padding:9px}
+  .admin-article-row{gap:10px}
+  .admin-select-checkbox{flex-basis:18px}
+  .admin-row-actions{max-width:110px}
+}
