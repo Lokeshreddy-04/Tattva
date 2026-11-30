@@ -6,7 +6,7 @@ import AuthModal from './components/AuthModal'
 import AdminDashboard from './components/AdminDashboard'
 import { ArrowRight, ArrowUpRight, Bookmark, Clock3, Compass, Home, Info, Menu, Moon, Search, Send, ShieldCheck, Sparkles, Sun, UserRound, X } from 'lucide-react'
 
-type Story = { id:number|string; category:string; title:string; excerpt:string; time:string; image:string; tag?:string; authorId?:string|null; authorName?:string }
+type Story = { id:number|string; category:string; title:string; excerpt:string; time:string; image:string; tag?:string; authorId?:string|null; authorName?:string; editionSlot?:'morning'|'evening'|null }
 type ChatMessage = { role:'user'|'assistant'; content:string; sources?:TattvaAISource[]; followUps?:string[] }
 const categoryImage = (category: string) => {
   const value = category.toLowerCase()
@@ -76,7 +76,21 @@ function App() {
   const [selectedArticle,setSelectedArticle] = useState<{content:string;sources:{label:string;url:string}[]}|null>(null)
   const allStories = useMemo(()=>publishedArticles,[publishedArticles])
   const storySections = selectedStory ? (selectedStory.id === 1 ? articleSections : selectedArticle ? parseArticleSections(selectedArticle.content) : []) : []
-  const filtered = useMemo(()=>allStories.filter(s=>(active==='All topics'||s.category.toLowerCase()===active.toLowerCase()) && (s.title+' '+s.excerpt).toLowerCase().includes(query.toLowerCase())),[active,query])
+  const filtered = useMemo(()=>allStories.filter(s=>(active==='All topics'||s.category.toLowerCase()===active.toLowerCase()) && (s.title+' '+s.excerpt).toLowerCase().includes(query.toLowerCase())),[allStories,active,query])
+  const dailyEditions = useMemo(()=>{
+    if(!publishedArticles.length)return {morning:null as Story|null,evening:null as Story|null}
+    const dayNumber=Math.floor(Date.now()/86400000)
+    const manualMorning=publishedArticles.find(story=>story.editionSlot==='morning')||null
+    const manualEvening=publishedArticles.find(story=>story.editionSlot==='evening')||null
+    const choose=(exclude:Story|null,offset:number)=>{
+      const candidates=publishedArticles.filter(story=>story.id!==exclude?.id)
+      if(!candidates.length)return exclude
+      return candidates[(dayNumber*2+offset)%candidates.length]
+    }
+    const morning=manualMorning||choose(manualEvening,0)
+    const evening=manualEvening||choose(morning,1)
+    return {morning,evening}
+  },[publishedArticles])
   useEffect(()=>{
     if(!supabase)return
     supabase.auth.getSession().then(({data})=>setSession(data.session))
@@ -93,7 +107,7 @@ function App() {
     const loadPublished = async () => {
       const {data,error} = await client.from('articles').select('slug,title,category,excerpt,hero_image,author_id,author_name').eq('status','published').order('published_at',{ascending:false})
       if(error){console.error('TATTVA published articles:',error.message);return}
-      setPublishedArticles((data||[]).map(a=>({id:a.slug,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image?.trim()||categoryImage(a.category),tag:a.slug,authorId:a.author_id,authorName:a.author_name||'TATTVA Editorial'})))
+      setPublishedArticles((data||[]).map(a=>({id:a.slug,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image?.trim()||categoryImage(a.category),tag:a.slug,authorId:a.author_id,authorName:a.author_name||'TATTVA Editorial',editionSlot:a.edition_slot||null})))
     }
     void loadPublished()
   },[adminView])
@@ -161,6 +175,7 @@ function App() {
     <main>
       {page==='home' ? <section className="publication-home">
         <div className="publication-heading"><span className="section-kicker">TATTVA JOURNAL · KNOWLEDGE, THOUGHTFULLY TOLD</span><h1>Explore ideas.<br/><em>Understand the world.</em></h1><p>Read editor-curated stories across history, geography, science, culture and more.</p><button className="primary-btn" onClick={()=>setPage('discover')}>Browse all published stories <ArrowRight size={16}/></button></div>
+        {dailyEditions.morning && <section className="daily-editions"><div className="daily-editions-heading"><span className="section-kicker">YOUR DAILY KNOWLEDGE ROUTINE</span><h2>Today on TATTVA.</h2><p>Two thoughtful reads, chosen for your day.</p></div><div className="daily-edition-grid">{([{label:'Morning Edition',story:dailyEditions.morning,icon:'☀'},{label:'Evening Edition',story:dailyEditions.evening,icon:'☾'}] as const).map(edition=><article className="daily-edition-card" key={edition.label}><div className="daily-edition-label"><span>{edition.icon} {edition.label}</span><small>{edition.story.editionSlot=== (edition.label.startsWith('Morning')?'morning':'evening')?'EDITOR’S PICK':'DAILY PICK'}</small></div><button className="daily-edition-open" onClick={()=>openArticle(edition.story)}><img src={edition.story.image} alt={edition.story.title}/><div className="daily-edition-copy"><span className="story-meta">{edition.story.category} · {edition.story.time}</span><h3>{edition.story.title}</h3><p>{edition.story.excerpt}</p><span className="mini-link">Read this edition <ArrowRight size={14}/></span></div></button></article>)}</div></section>}
         {Array.from(new Set(publishedArticles.map(a=>a.category))).map(category=><section className="category-shelf" key={category}><div className="shelf-heading"><div><span className="section-kicker">EXPLORE BY TOPIC</span><h2>{category}</h2></div><button className="text-link" onClick={()=>{setActive(category);setPage('discover')}}>View all <ArrowRight size={15}/></button></div><div className="publication-cards">{publishedArticles.filter(a=>a.category===category).slice(0,4).map(story=><article className="publication-card" key={story.id}><button className="publication-card-open" onClick={()=>openArticle(story)}><img src={story.image} alt={story.title}/><span className="story-meta">{story.category} · {story.time}</span><h3>{story.title}</h3><p>{story.excerpt}</p></button><div className="publication-author">By {story.authorName||'TATTVA Editorial'}</div></article>)}</div></section>)}
         {publishedArticles.length===0&&<div className="publication-empty"><h2>New stories are on their way.</h2><p>Editor-published articles will appear here, organised by category.</p></div>}
       </section> : <section className="discover-page">
