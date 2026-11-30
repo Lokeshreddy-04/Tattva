@@ -62,6 +62,7 @@ const articleSections = [
   { heading: 'A heritage site under pressure', paragraphs: ['Mohenjo-daro was inscribed on the UNESCO World Heritage List in 1980. Its brick structures face conservation challenges, including salt action associated with a rising water table, as well as exposure to rain and heat. Protecting the site is an ongoing task, not a finished achievement.'] }
 ]
 function App() {
+  const [showSplash,setShowSplash] = useState(true)
   const [page,setPage] = useState<'home'|'discover'>('home')
   const [welcomeOpen,setWelcomeOpen] = useState(false)
   const [aiOpen,setAiOpen] = useState(false)
@@ -119,6 +120,10 @@ function App() {
     const evening=manualEvening||choose(morning,1)
     return {morning,evening}
   },[publishedArticles])
+  useEffect(()=>{
+    const splashTimer=window.setTimeout(()=>setShowSplash(false),2000)
+    return()=>window.clearTimeout(splashTimer)
+  },[])
   useEffect(()=>{
     const handleInstallPrompt=(event:Event)=>{event.preventDefault();setInstallPrompt(event as BeforeInstallPromptEvent)}
     const handleInstalled=()=>{setIsInstalled(true);setInstallPrompt(null)}
@@ -259,6 +264,7 @@ function App() {
     finally{setAnswerBusy(false)}
   }
   return <div className={dark?'app dark':'app'}>
+    {showSplash&&<div className="tattva-splash" role="status" aria-label="TATTVA is loading"><div className="tattva-splash-content"><img className="tattva-splash-logo" src="/tattva-icon.svg" alt=""/><span className="tattva-splash-name">TATTVA</span><span className="tattva-splash-tagline">Discover the essence of everything.</span><span className="tattva-splash-line"/></div></div>}
     <header className="topbar"><a className="brand" href="#"><span className="brand-mark">t.</span><span>TATTVA</span></a><nav className={mobileMenu?'nav open':'nav'} aria-label="Main navigation"><button type="button" className={page==='home'?'nav-icon-link active':'nav-icon-link'} aria-label="Home" title="Home" onClick={()=>{setPage('home');setSelectedStory(null);setMobileMenu(false)}}><Home size={19}/></button><button type="button" className={page==='discover'?'nav-icon-link active':'nav-icon-link'} aria-label="Discover" title="Discover" onClick={()=>{setPage('discover');setSelectedStory(null);setMobileMenu(false)}}><Compass size={19}/></button><button type="button" className="nav-icon-link" aria-label="My Library" title="My Library" onClick={()=>{setMobileMenu(false);document.getElementById('library')?.scrollIntoView({behavior:'smooth'})}}><Bookmark size={19}/></button><button type="button" className="nav-icon-link" aria-label="About" title="About" onClick={()=>{setMobileMenu(false);document.getElementById('about')?.scrollIntoView({behavior:'smooth'})}}><Info size={19}/></button>{isAdmin&&<button type="button" className="nav-icon-link" aria-label="Admin" title="Admin" onClick={()=>{setMobileMenu(false);setAdminView(true);window.location.hash='admin'}}><ShieldCheck size={19}/></button>}</nav><div className="top-actions"><button className="icon-btn" aria-label="Toggle theme" onClick={()=>setDark(!dark)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>{!isInstalled&&<button className="install-app-btn" onClick={installTattva} aria-label="Install TATTVA app" title="Install TATTVA"><Download size={15}/><span>Install</span></button>}<button className="sign-in account-trigger" onClick={()=>setAuthOpen(true)}>{session?(String(session.user.user_metadata?.given_name||'').trim()||'My account'):'Sign in'} <UserRound size={15}/></button><button className="icon-btn mobile-toggle" aria-label="Toggle menu" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button></div></header>
     {adminView && isAdmin ? <AdminDashboard onBack={()=>{setAdminView(false);window.location.hash='today'}}/> : selectedStory ? <>
       <div className="reading-progress-track"><div className="reading-progress-fill" style={{width:readingProgress+'%'}}/></div>
