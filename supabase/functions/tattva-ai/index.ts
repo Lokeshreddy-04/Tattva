@@ -114,6 +114,46 @@ async function callGemini(prompt: string, apiKey: string, model: string) {
     : "The AI service could not complete this request.");
 }
 
+function splitFollowUps(text: string) {
+  const match = text.match(/(?:^|\n)EXPLORE NEXT\s*\n((?:[-*]\s*.+\n?){1,3})\s*$/i);
+  if (!match) return { answer: text.trim(), followUps: [] as string[] };
+  const followUps = match[1].split("\n").map((line) => line.replace(/^[-*]\s*/, "").trim()).filter(Boolean).slice(0, 3);
+  return { answer: text.slice(0, match.index).trim(), followUps };
+}
+
+function articleContextScore(article: any, terms: string[]) {
+  const title = String(article.title ?? "").toLowerCase();
+  const category = String(article.category ?? "").toLowerCase();
+  const excerpt = String(article.excerpt ?? "").toLowerCase();
+  const content = String(article.content ?? "").toLowerCase();
+  return terms.reduce((score, term) => score + (title.includes(term) ? 5 : category.includes(term) ? 3 : excerpt.includes(term) ? 2 : content.includes(term) ? 1 : 0), 0);
+}
+
+async function retrievePublishedContext(supabase: any, question: string) {
+  const { data, error } = await supabase.from("articles")
+    .select("slug,title,category,excerpt,content,sources")
+    .eq("status", "published").limit(100);
+  if (error) {
+    console.error("TATTVA article retrieval failed", error.message);
+    return { context: "", sources: [] as { title: string; url: string }[] };
+  }
+  const stopWords = new Set(["what","when","where","which","with","from","that","this","there","their","about","does","have","were","will","would","could","should","explain","tell","give","show","into","than","then","them","they","your","you","the","and","for","are","was","how","why"]);
+  const terms = question.toLowerCase().match(/[a-z0-9]{3,}/g)?.filter((term) => !stopWords.has(term)) ?? [];
+  const ranked = (data ?? []).map((article: any) => ({ article, score: articleContextScore(article, terms) }))
+    .filter((item: any) => item.score > 0).sort((a: any, b: any) => b.score - a.score).slice(0, 4);
+  const sources = new Map<string, { title: string; url: string }>();
+  const context = ranked.map(({ article }: any) => {
+    const articleSources = Array.isArray(article.sources) ? article.sources : [];
+    for (const source of articleSources) {
+      const url = typeof source?.url === "string" ? source.url : "";
+      if (!/^https?:\/\//i.test(url)) continue;
+      sources.set(url, { title: typeof source.label === "string" && source.label.trim() ? source.label.trim() : typeof source.title === "string" && source.title.trim() ? source.title.trim() : url, url });
+    }
+    return [`TITLE: ${article.title}`, `CATEGORY: ${article.category}`, `EXCERPT: ${article.excerpt}`, `CONTENT: ${String(article.content ?? "").slice(0, 3500)}`, `SOURCES: ${JSON.stringify(articleSources)}`].join("\n");
+  }).join("\n\n");
+  return { context, sources: [...sources.values()].slice(0, 12) };
+}
+
 function validateInput(action: unknown, input: any): action is Action {
   if (!["discover_topics", "generate_article", "answer_reader"].includes(String(action))) return false;
   if (!input || typeof input !== "object") return false;
@@ -168,7 +208,7 @@ Deno.serve(async (request) => {
     if (profileError || profile?.role !== "admin") return json({ error: "Only TATTVA admins can use editorial AI tools." }, 403);
   }
 
-  const dailyLimit = action === "answer_reader" ? 30 : 30;
+  const dailyLimit = action === "answer_reader" ? 10 : 30;
   const { data: quotaAllowed, error: quotaError } = await supabase.rpc("consume_tattva_ai_quota", {
     p_daily_limit: dailyLimit,
   });
@@ -190,21 +230,23 @@ Deno.serve(async (request) => {
       const audience = typeof input.audience === "string" ? input.audience.slice(0, 100) : "curious general readers";
       prompt = `You are TATTVA's research editor. Research and prepare a fact-checked article draft for the topic: "${input.topic}". Category: ${category}. Audience: ${audience}. Use current web research and prefer primary, authoritative sources only if live search is enabled; otherwise do not invent citations or source URLs and list claims requiring verification. Write original, clear, engaging prose. Never fabricate quotes, statistics, dates, facts or references. If evidence is uncertain or sources disagree, say so. Structure the output as: TITLE, EXCERPT (max 35 words), ARTICLE (Markdown with useful headings), KEY TAKEAWAYS (3-5 bullets), FACTS TO VERIFY (if any). Cite factual claims inline with [1], [2], etc., then finish with SOURCES as a numbered list of title and full URL. This is an unpublished draft for human editorial review, not a final approved article.`;
     } else {
-      const context = typeof input.context === "string" ? input.context.slice(0, 12000) : "";
       const history = Array.isArray(input.history)
         ? input.history.slice(-8).map((item: any) => `${item.role === "assistant" ? "TATTVA" : "READER"}: ${String(item.content).slice(0, 1200)}`).join("\n")
         : "";
-      prompt = `You are TATTVA's reader knowledge assistant. Answer the reader's latest question accurately and clearly: "${input.question}". Treat the recent conversation as context for follow-up questions, resolving pronouns and references from it. Recent conversation:\n${history || "This is the first question."}\nUse the supplied TATTVA article context where relevant, but do not treat it as unquestionable. TATTVA context: ${context || "No matching TATTVA article context was supplied."}. Use current web research for factual or time-sensitive claims only if live search is enabled; otherwise do not imply that you checked current sources. Write a useful, readable answer with a short heading when helpful, short paragraphs, and bullets for steps or lists. Explain unfamiliar terms and give a simple example when useful. Separate established facts from uncertainty. Cite supplied article sources by their actual URLs when relevant. Never invent references or URLs. If no reliable source is available, say so briefly.`;
+      const retrieved = await retrievePublishedContext(supabase, input.question);
+      prompt = `You are TATTVA's reader knowledge assistant. Answer the reader's latest question accurately and clearly: "${input.question}". Treat the recent conversation as context for follow-up questions, resolving pronouns and references from it. Recent conversation:\n${history || "This is the first question."}\nTATTVA published-article research context (retrieved server-side from published TATTVA articles only): ${retrieved.context || "No matching published TATTVA article was found for this question."}. Use this material where relevant, but do not treat it as unquestionable. If no matching article exists, answer from reliable established knowledge, make clear when the answer is general knowledge rather than sourced from TATTVA, and do not invent citations. Use current web research for factual or time-sensitive claims only if Google Search grounding is enabled; otherwise do not imply that you checked current sources. Write a useful, readable answer with a short heading when helpful, short paragraphs, and bullets for steps or lists. Explain unfamiliar terms and give a simple example when useful. Separate established facts from uncertainty. Never invent references or URLs. End with a heading exactly "EXPLORE NEXT" and 2-3 concise, relevant follow-up questions, each on its own line beginning with "-".`;
     }
 
     const result = await callGemini(prompt, geminiKey, model);
-    const contextSources = action === "answer_reader" && typeof input.context === "string"
-      ? [...input.context.matchAll(/"(?:label|title)"\s*:\s*"([^"]{1,300})"\s*,\s*"url"\s*:\s*"(https?:\/\/[^"]{1,1000})"/g)].map((match) => ({ title: match[1], url: match[2] }))
+    const readerAnswer = action === "answer_reader" ? splitFollowUps(result.text) : null;
+    const retrievedSources = action === "answer_reader"
+      ? (await retrievePublishedContext(supabase, input.question)).sources
       : [];
-    const sources = [...new Map([...result.sources, ...contextSources].map((source) => [source.url, source])).values()];
+    const sources = [...new Map([...result.sources, ...retrievedSources].map((source) => [source.url, source])).values()];
     return json({
       action,
-      result: result.text,
+      result: readerAnswer?.answer ?? result.text,
+      followUps: readerAnswer?.followUps ?? [],
       sources,
       status: action === "generate_article" ? "draft_only" : "completed",
       model: result.model,
