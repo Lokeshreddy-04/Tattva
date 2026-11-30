@@ -4,10 +4,11 @@ import { supabase } from './lib/supabase'
 import { runTattvaAI, type TattvaAISource } from './lib/tattvaAI'
 import AuthModal from './components/AuthModal'
 import AdminDashboard from './components/AdminDashboard'
-import { ArrowRight, ArrowUpRight, Bookmark, Clock3, Compass, Home, Info, Menu, Moon, Search, Send, ShieldCheck, Sparkles, Sun, UserRound, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Bookmark, Clock3, Compass, Download, Home, Info, Menu, Moon, Search, Send, ShieldCheck, Sparkles, Sun, UserRound, X } from 'lucide-react'
 
 type Story = { id:number|string; category:string; title:string; excerpt:string; time:string; image:string; tag?:string; authorId?:string|null; authorName?:string; editionSlot?:'morning'|'evening'|null }
 type ChatMessage = { role:'user'|'assistant'; content:string; sources?:TattvaAISource[]; followUps?:string[] }
+interface BeforeInstallPromptEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome:'accepted'|'dismissed'; platform:string }> }
 const categoryImage = (category: string) => {
   const value = category.toLowerCase()
   if (value.includes('history')) return 'https://images.unsplash.com/photo-1569025690938-a00729c9e1f9?auto=format&fit=crop&w=1200&q=85'
@@ -62,6 +63,8 @@ function App() {
   const [answerBusy,setAnswerBusy] = useState(false)
   const [chatMessages,setChatMessages] = useState<ChatMessage[]>([])
   const [mobileMenu,setMobileMenu] = useState(false)
+  const [installPrompt,setInstallPrompt] = useState<BeforeInstallPromptEvent|null>(null)
+  const [isInstalled,setIsInstalled] = useState(()=>window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & {standalone?:boolean}).standalone===true)
   const [dark,setDark] = useState(false)
   const [selectedStory,setSelectedStory] = useState<Story | null>(null)
   const [readingProgress,setReadingProgress] = useState(0)
@@ -92,6 +95,18 @@ function App() {
     return {morning,evening}
   },[publishedArticles])
   useEffect(()=>{
+    const handleInstallPrompt=(event:Event)=>{event.preventDefault();setInstallPrompt(event as BeforeInstallPromptEvent)}
+    const handleInstalled=()=>{setIsInstalled(true);setInstallPrompt(null)}
+    window.addEventListener('beforeinstallprompt',handleInstallPrompt)
+    window.addEventListener('appinstalled',handleInstalled)
+    return()=>{window.removeEventListener('beforeinstallprompt',handleInstallPrompt);window.removeEventListener('appinstalled',handleInstalled)}
+  },[])
+  const installTattva=async()=>{
+    if(installPrompt){await installPrompt.prompt();const choice=await installPrompt.userChoice;if(choice.outcome==='accepted')setIsInstalled(true);setInstallPrompt(null);return}
+    const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)
+    window.alert(isIOS?'To install TATTVA: tap the Share button in Safari, then choose “Add to Home Screen”.':'To install TATTVA: open your browser menu and choose “Install app” or “Add to Home screen”.')
+  }
+  useEffect(()=>{
     if(!supabase)return
     supabase.auth.getSession().then(({data})=>setSession(data.session))
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>setSession(next))
@@ -105,9 +120,13 @@ function App() {
     if(!supabase)return
     const client = supabase
     const loadPublished = async () => {
+      const cacheKey='tattva:published-articles:v1'
+      try{const cached=localStorage.getItem(cacheKey);if(cached){const parsed=JSON.parse(cached) as Story[];if(Array.isArray(parsed))setPublishedArticles(parsed)}}catch(error){console.warn('TATTVA offline article list could not be read:',error)}
       const {data,error} = await client.from('articles').select('slug,title,category,excerpt,hero_image,author_id,author_name,edition_slot').eq('status','published').order('published_at',{ascending:false})
       if(error){console.error('TATTVA published articles:',error.message);return}
-      setPublishedArticles((data||[]).map(a=>({id:a.slug,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image?.trim()||categoryImage(a.category),tag:a.slug,authorId:a.author_id,authorName:a.author_name||'TATTVA Editorial',editionSlot:a.edition_slot||null})))
+      const stories=(data||[]).map(a=>({id:a.slug,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image?.trim()||categoryImage(a.category),tag:a.slug,authorId:a.author_id,authorName:a.author_name||'TATTVA Editorial',editionSlot:a.edition_slot||null}))
+      setPublishedArticles(stories)
+      try{localStorage.setItem(cacheKey,JSON.stringify(stories))}catch(error){console.warn('TATTVA could not save the offline article list:',error)}
     }
     void loadPublished()
   },[adminView])
@@ -135,13 +154,26 @@ function App() {
   const openArticle=async(story:Story)=>{
     setSelectedStory(story);setSelectedArticle(null);setReadingProgress(0);window.scrollTo({top:0,behavior:'smooth'})
     if(story.tag&&supabase){
-      const [{data:article},{data:reactions}] = await Promise.all([
-        supabase.from('articles').select('content,sources').eq('slug',story.tag).eq('status','published').maybeSingle(),
-        supabase.from('article_reactions').select('reaction,user_id').eq('article_slug',story.tag)
-      ])
-      if(article)setSelectedArticle({content:article.content,sources:Array.isArray(article.sources)?article.sources:[]})
-      const ownReaction=(reactions||[]).find(row=>row.user_id===session?.user.id)?.reaction||null
-      setArticleReactions(v=>({...v,[story.tag!]:{reaction:ownReaction,count:(reactions||[]).length}}))
+      const cachedKey='tattva:article:'+story.tag
+      try{
+        const [{data:article},{data:reactions}] = await Promise.all([
+          supabase.from('articles').select('content,sources').eq('slug',story.tag).eq('status','published').maybeSingle(),
+          supabase.from('article_reactions').select('reaction,user_id').eq('article_slug',story.tag)
+        ])
+        if(article){
+          const savedArticle={content:article.content,sources:Array.isArray(article.sources)?article.sources:[]}
+          setSelectedArticle(savedArticle)
+          try{localStorage.setItem(cachedKey,JSON.stringify(savedArticle))}catch(error){console.warn('TATTVA could not save this article for offline reading:',error)}
+        }else{
+          const cached=localStorage.getItem(cachedKey)
+          if(cached)setSelectedArticle(JSON.parse(cached))
+        }
+        const ownReaction=(reactions||[]).find(row=>row.user_id===session?.user.id)?.reaction||null
+        setArticleReactions(v=>({...v,[story.tag!]:{reaction:ownReaction,count:(reactions||[]).length}}))
+      }catch(error){
+        console.warn('TATTVA article request failed; trying the saved offline copy:',error)
+        try{const cached=localStorage.getItem(cachedKey);if(cached)setSelectedArticle(JSON.parse(cached))}catch(cacheError){console.warn('TATTVA offline article copy could not be opened:',cacheError)}
+      }
     }
   }
   const closeArticle=()=>{setSelectedStory(null);setSelectedArticle(null);window.scrollTo({top:0,behavior:'smooth'})}
@@ -162,7 +194,7 @@ function App() {
     finally{setAnswerBusy(false)}
   }
   return <div className={dark?'app dark':'app'}>
-    <header className="topbar"><a className="brand" href="#"><span className="brand-mark">t.</span><span>TATTVA</span></a><nav className={mobileMenu?'nav open':'nav'} aria-label="Main navigation"><button type="button" className={page==='home'?'nav-icon-link active':'nav-icon-link'} aria-label="Home" title="Home" onClick={()=>{setPage('home');setSelectedStory(null);setMobileMenu(false)}}><Home size={19}/></button><button type="button" className={page==='discover'?'nav-icon-link active':'nav-icon-link'} aria-label="Discover" title="Discover" onClick={()=>{setPage('discover');setSelectedStory(null);setMobileMenu(false)}}><Compass size={19}/></button><button type="button" className="nav-icon-link" aria-label="My Library" title="My Library" onClick={()=>{setMobileMenu(false);document.getElementById('library')?.scrollIntoView({behavior:'smooth'})}}><Bookmark size={19}/></button><button type="button" className="nav-icon-link" aria-label="About" title="About" onClick={()=>{setMobileMenu(false);document.getElementById('about')?.scrollIntoView({behavior:'smooth'})}}><Info size={19}/></button>{isAdmin&&<button type="button" className="nav-icon-link" aria-label="Admin" title="Admin" onClick={()=>{setMobileMenu(false);setAdminView(true);window.location.hash='admin'}}><ShieldCheck size={19}/></button>}</nav><div className="top-actions"><button className="icon-btn" aria-label="Toggle theme" onClick={()=>setDark(!dark)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button><button className="sign-in account-trigger" onClick={()=>setAuthOpen(true)}>{session?session.user.email:"Sign in"} <UserRound size={15}/></button><button className="icon-btn mobile-toggle" aria-label="Toggle menu" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button></div></header>
+    <header className="topbar"><a className="brand" href="#"><span className="brand-mark">t.</span><span>TATTVA</span></a><nav className={mobileMenu?'nav open':'nav'} aria-label="Main navigation"><button type="button" className={page==='home'?'nav-icon-link active':'nav-icon-link'} aria-label="Home" title="Home" onClick={()=>{setPage('home');setSelectedStory(null);setMobileMenu(false)}}><Home size={19}/></button><button type="button" className={page==='discover'?'nav-icon-link active':'nav-icon-link'} aria-label="Discover" title="Discover" onClick={()=>{setPage('discover');setSelectedStory(null);setMobileMenu(false)}}><Compass size={19}/></button><button type="button" className="nav-icon-link" aria-label="My Library" title="My Library" onClick={()=>{setMobileMenu(false);document.getElementById('library')?.scrollIntoView({behavior:'smooth'})}}><Bookmark size={19}/></button><button type="button" className="nav-icon-link" aria-label="About" title="About" onClick={()=>{setMobileMenu(false);document.getElementById('about')?.scrollIntoView({behavior:'smooth'})}}><Info size={19}/></button>{isAdmin&&<button type="button" className="nav-icon-link" aria-label="Admin" title="Admin" onClick={()=>{setMobileMenu(false);setAdminView(true);window.location.hash='admin'}}><ShieldCheck size={19}/></button>}</nav><div className="top-actions"><button className="icon-btn" aria-label="Toggle theme" onClick={()=>setDark(!dark)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>{!isInstalled&&<button className="install-app-btn" onClick={installTattva} aria-label="Install TATTVA app" title="Install TATTVA"><Download size={15}/><span>Install</span></button>}<button className="sign-in account-trigger" onClick={()=>setAuthOpen(true)}>{session?session.user.email:"Sign in"} <UserRound size={15}/></button><button className="icon-btn mobile-toggle" aria-label="Toggle menu" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button></div></header>
     {adminView && isAdmin ? <AdminDashboard onBack={()=>{setAdminView(false);window.location.hash='today'}}/> : selectedStory ? <>
       <div className="reading-progress-track"><div className="reading-progress-fill" style={{width:readingProgress+'%'}}/></div>
       <main className="article-page">
