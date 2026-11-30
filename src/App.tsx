@@ -7,7 +7,7 @@ import AdminDashboard from './components/AdminDashboard'
 import { ArrowRight, ArrowUpRight, Bookmark, Clock3, Compass, Home, Info, Menu, Moon, Search, Send, ShieldCheck, Sparkles, Sun, UserRound, X } from 'lucide-react'
 
 type Story = { id:number|string; category:string; title:string; excerpt:string; time:string; image:string; tag?:string; authorId?:string|null; authorName?:string }
-type ChatMessage = { role:'user'|'assistant'; content:string; sources?:TattvaAISource[] }
+type ChatMessage = { role:'user'|'assistant'; content:string; sources?:TattvaAISource[]; followUps?:string[] }
 const categoryImage = (category: string) => {
   const value = category.toLowerCase()
   if (value.includes('history')) return 'https://images.unsplash.com/photo-1569025690938-a00729c9e1f9?auto=format&fit=crop&w=1200&q=85'
@@ -113,15 +113,8 @@ function App() {
     setChatMessages(current=>[...current,{role:'user',content:question}])
     setAnswerBusy(true)
     try{
-      let context=''
-      if(supabase){
-        const {data}=await supabase.from('articles').select('title,excerpt,content,sources').eq('status','published').limit(30)
-        const terms=question.toLowerCase().split(/\W+/).filter(word=>word.length>3)
-        const ranked=(data||[]).map(article=>({article,score:terms.reduce((score,term)=>score+((article.title+' '+article.excerpt+' '+article.content).toLowerCase().includes(term)?1:0),0)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score).slice(0,3)
-        context=ranked.map(({article})=>'TITLE: '+article.title+'\nEXCERPT: '+article.excerpt+'\nCONTENT: '+String(article.content||'').slice(0,5000)+'\nSOURCES: '+JSON.stringify(article.sources||[])).join('\n\n')
-      }
-      const result=await runTattvaAI('answer_reader',{question,context,history:previousMessages})
-      setChatMessages(current=>[...current,{role:'assistant',content:result.result,sources:result.sources||[]}])
+      const result=await runTattvaAI('answer_reader',{question,history:previousMessages})
+      setChatMessages(current=>[...current,{role:'assistant',content:result.result,sources:result.sources||[],followUps:result.followUps||[]}])
     }catch(error){setChatMessages(current=>[...current,{role:'assistant',content:error instanceof Error?error.message:'The knowledge assistant is temporarily unavailable.'}])}
     finally{setAnswerBusy(false)}
   }
@@ -155,7 +148,7 @@ function App() {
     {authOpen&&<AuthModal session={session} initialMode={authInitialMode} onClose={()=>setAuthOpen(false)} onSession={setSession}/>}
     {welcomeOpen&&<div className="welcome-backdrop"><section className="welcome-card"><span className="brand-mark">t.</span><span className="section-kicker">WELCOME TO TATTVA</span><h2>A curious mind is always welcome.</h2><p>Create a free account to save stories, react and follow editors — or continue as a guest and start reading.</p><button className="primary-btn" onClick={()=>{setWelcomeOpen(false);setAuthInitialMode('signup');setAuthOpen(true);localStorage.setItem('tattva-visitor-choice','account')}}>Create an account <ArrowRight size={16}/></button><button className="guest-btn" onClick={()=>{setWelcomeOpen(false);localStorage.setItem('tattva-visitor-choice','guest')}}>Continue as a guest</button></section></div>}
     <div className="floating-ai">
-      {aiOpen&&<section className="floating-ai-panel"><div className="floating-ai-head"><b><Sparkles size={16}/> Explore with AI</b><button onClick={()=>setAiOpen(false)} aria-label="Close AI assistant"><X size={17}/></button></div><div className="floating-ai-messages">{chatMessages.slice(-8).map((m,i)=><p className={m.role==='user'?'float-user':'float-answer'} key={i}>{m.content}</p>)}{answerBusy&&<p className="float-answer">Thinking…</p>}</div><form className="floating-ai-input" onSubmit={e=>{e.preventDefault();void explore(ask);}}><input value={ask} onChange={e=>setAsk(e.target.value)} placeholder="Ask TATTVA anything…"/><button disabled={answerBusy} aria-label="Send question"><Send size={16}/></button></form></section>}
+      {aiOpen&&<section className="floating-ai-panel"><div className="floating-ai-head"><b><Sparkles size={16}/> Explore with AI</b><button onClick={()=>setAiOpen(false)} aria-label="Close AI assistant"><X size={17}/></button></div><div className="floating-ai-messages">{chatMessages.slice(-8).map((m,i)=><div className={m.role==='user'?'float-user float-message':'float-answer float-message'} key={i}><p>{m.content}</p>{m.role==='assistant'&&m.sources&&m.sources.length>0&&<div className="answer-sources"><b>Sources</b>{m.sources.slice(0,6).map(source=><a key={source.url} href={source.url} target="_blank" rel="noreferrer">{source.title}<ArrowUpRight size={12}/></a>)}</div>}{m.role==='assistant'&&m.followUps&&m.followUps.length>0&&<div className="answer-followups"><b>Explore next</b>{m.followUps.map((follow,index)=><button key={index} type="button" onClick={()=>void explore(follow)}>{follow}<ArrowRight size={12}/></button>)}</div>}</div>)}{answerBusy&&<p className="float-answer">Thinking…</p>}</div><form className="floating-ai-input" onSubmit={e=>{e.preventDefault();void explore(ask);}}><input value={ask} onChange={e=>setAsk(e.target.value)} placeholder="Ask TATTVA anything…"/><button disabled={answerBusy} aria-label="Send question"><Send size={16}/></button></form></section>}
       <button className="floating-ai-trigger" onClick={()=>setAiOpen(v=>!v)} aria-label="Explore with AI"><Sparkles size={21}/></button>
     </div>
     <footer id="about"><a className="brand" href="#"><span className="brand-mark">t.</span><span>TATTVA</span></a><p>Discover the essence of everything.</p><span className="footer-copy">A thoughtful little corner of the internet. © 2026 TATTVA</span></footer>
