@@ -180,16 +180,42 @@ function App() {
     }
   },[])
   const installTattva=async()=>{
+    const installWindow=navigator as Navigator & {install?:()=>Promise<unknown>}
     const pending=installPrompt||(window as Window & {__tattvaInstallPrompt?:BeforeInstallPromptEvent}).__tattvaInstallPrompt
-    if(!pending){
-      window.alert('The browser has not made its install prompt available yet. Please refresh TATTVA once; if it still does not appear, Chrome may not currently consider the site installable.')
+
+    // Prefer the standard Chromium prompt when it has been made available.
+    if(pending){
+      try{
+        await pending.prompt()
+        const choice=await pending.userChoice
+        if(choice.outcome==='accepted')setIsInstalled(true)
+      }catch(error){
+        console.error('TATTVA installation prompt failed:',error)
+      }finally{
+        setInstallPrompt(null)
+        delete (window as Window & {__tattvaInstallPrompt?:BeforeInstallPromptEvent}).__tattvaInstallPrompt
+      }
       return
     }
-    await pending.prompt()
-    const choice=await pending.userChoice
-    if(choice.outcome==='accepted')setIsInstalled(true)
-    setInstallPrompt(null)
-    delete (window as Window & {__tattvaInstallPrompt?:BeforeInstallPromptEvent}).__tattvaInstallPrompt
+
+    // Use the newer browser installation API where supported.
+    if(typeof installWindow.install==='function'){
+      try{
+        await installWindow.install()
+        setIsInstalled(true)
+        return
+      }catch(error){
+        console.error('TATTVA native installation failed:',error)
+      }
+    }
+
+    // A website cannot force-install itself. Give users the browser's
+    // supported manual route when Chrome has not offered an install event.
+    const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)
+    const instructions=isIOS
+      ? 'To install TATTVA on iPhone or iPad:\\n1. Open this page in Safari.\\n2. Tap Share.\\n3. Choose Add to Home Screen.'
+      : 'To install TATTVA:\\n1. Open Chrome’s three-dot menu.\\n2. Choose Cast, save and share (or More tools).\\n3. Choose Install page as app, if shown.\\n\\nIf that option is missing, Chrome has not yet made this site installable on this browser. Keep TATTVA open, then check again after Chrome has evaluated the site.'
+    window.alert(instructions)
   }
   useEffect(()=>{
     if(!supabase)return
