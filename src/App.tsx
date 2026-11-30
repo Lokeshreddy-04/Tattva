@@ -288,8 +288,8 @@ function App() {
     let previousScrollY=window.scrollY
     const update=()=>{
       const currentScrollY=window.scrollY
-      if(currentScrollY<previousScrollY-3)setMobileNavHidden(true)
-      else if(currentScrollY>previousScrollY+3)setMobileNavHidden(false)
+      if(currentScrollY>previousScrollY+3)setMobileNavHidden(true)
+      else if(currentScrollY<previousScrollY-3)setMobileNavHidden(false)
       previousScrollY=currentScrollY
       const max=document.documentElement.scrollHeight-window.innerHeight
       const nextProgress=max>0?Math.min(100,Math.round(window.scrollY/max*100)):100
