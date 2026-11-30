@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { ArrowLeft, FileUp, Pencil, Plus, RefreshCw, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, FileUp, Pencil, Plus, RefreshCw, Save, Send, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import AdminAIStudio from './AdminAIStudio'
 
@@ -107,6 +107,21 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
     if (saveError) { setError(saveError.message); return }
     setMessage('Article saved.'); setEditing(false); await load()
   }
+  const publish = async (article: Article) => {
+    if (!supabase || article.status === 'published') return
+    if (!window.confirm('Publish this article now? It will become visible to everyone in Discover.')) return
+    setBusy(true); setError(''); setMessage('')
+    const now = new Date().toISOString()
+    const { error: publishError } = await supabase.from('articles').update({
+      status: 'published',
+      published_at: article.status === 'published' ? undefined : now,
+      updated_at: now,
+    }).eq('slug', article.slug)
+    setBusy(false)
+    if (publishError) { setError('Could not publish article: ' + publishError.message); return }
+    setMessage('“' + article.title + '” is now published and visible in Discover.')
+    await load()
+  }
   const remove = async (slug: string) => {
     if (!supabase || !window.confirm('Delete this article permanently?')) return
     const { error: deleteError } = await supabase.from('articles').delete().eq('slug', slug)
@@ -154,7 +169,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
     <section className="admin-list-section"><div className="admin-list-heading"><div><span className="section-kicker">YOUR CONTENT</span><h2>{filter==='all'?'All articles':filter+' articles'}</h2></div><div className="admin-tools"><input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={importFile}/><button className="outline-btn" onClick={()=>fileRef.current?.click()} disabled={busy}><FileUp size={15}/> Bulk import CSV</button><button className="admin-refresh" onClick={()=>void load()} disabled={busy} aria-label="Refresh articles"><RefreshCw size={16}/></button></div></div>
       {busy && <p className="admin-muted">Working…</p>}
       {!busy && visible.length===0 && <div className="admin-empty"><p>No articles here yet.</p><button className="mini-link" onClick={startNew}>Create your first article <Plus size={14}/></button></div>}
-      <div className="admin-article-list">{visible.map(article=><article className="admin-article-row" key={article.slug}><div className="admin-article-copy"><span className="story-meta">{article.category} · {article.status.toUpperCase()}</span><h3>{article.title}</h3><p>{article.excerpt}</p></div><div className="admin-row-actions"><button onClick={()=>edit(article)} aria-label={'Edit '+article.title}><Pencil size={16}/></button><button onClick={()=>void remove(article.slug)} aria-label={'Delete '+article.title}><Trash2 size={16}/></button></div></article>)}</div>
+      <div className="admin-article-list">{visible.map(article=><article className="admin-article-row" key={article.slug}><div className="admin-article-copy"><span className="story-meta">{article.category} · {article.status.toUpperCase()}</span><h3>{article.title}</h3><p>{article.excerpt}</p></div><div className="admin-row-actions"><button onClick={()=>edit(article)} aria-label={'Edit '+article.title} title="Edit article"><Pencil size={16}/></button>{article.status !== 'published' && <button className="admin-publish-btn" onClick={()=>void publish(article)} disabled={busy} aria-label={'Publish '+article.title} title="Publish article"><Send size={14}/><span>Publish</span></button>}<button onClick={()=>void remove(article.slug)} aria-label={'Delete '+article.title} title="Delete article"><Trash2 size={16}/></button></div></article>)}</div>
     </section>
     <div className="admin-import-note"><b>Bulk CSV format</b><p>Required columns: <code>title, category, excerpt, content</code>. Optional columns: <code>slug, hero_image, sources</code>. Separate multiple source URLs with a vertical bar (|). Wrap CSV fields containing commas or line breaks in double quotes. Every imported article starts as a draft.</p><a href="/tattva-articles-template.csv" download>Download CSV template</a></div>
   </main>
