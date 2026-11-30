@@ -79,7 +79,7 @@ function App() {
   const [answerBusy,setAnswerBusy] = useState(false)
   const [chatMessages,setChatMessages] = useState<ChatMessage[]>([])
   const [mobileMenu,setMobileMenu] = useState(false)
-  const [installPrompt,setInstallPrompt] = useState<BeforeInstallPromptEvent|null>(null)
+  const [installPrompt,setInstallPrompt] = useState<BeforeInstallPromptEvent|null>(()=>(window as Window & {__tattvaInstallPrompt?:BeforeInstallPromptEvent}).__tattvaInstallPrompt||null)
   const [isInstalled,setIsInstalled] = useState(()=>window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & {standalone?:boolean}).standalone===true)
   const [dark,setDark] = useState(false)
   const [selectedStory,setSelectedStory] = useState<Story | null>(null)
@@ -162,21 +162,34 @@ function App() {
     return()=>window.clearTimeout(splashTimer)
   },[])
   useEffect(()=>{
-    const handleInstallPrompt=(event:Event)=>{event.preventDefault();setInstallPrompt(event as BeforeInstallPromptEvent)}
-    const handleInstalled=()=>{setIsInstalled(true);setInstallPrompt(null)}
-    window.addEventListener('beforeinstallprompt',handleInstallPrompt)
+    const readInstallPrompt=()=>{
+      const pending=(window as Window & {__tattvaInstallPrompt?:BeforeInstallPromptEvent}).__tattvaInstallPrompt
+      if(pending)setInstallPrompt(pending)
+    }
+    const handleInstalled=()=>{
+      setIsInstalled(true)
+      setInstallPrompt(null)
+      delete (window as Window & {__tattvaInstallPrompt?:BeforeInstallPromptEvent}).__tattvaInstallPrompt
+    }
+    window.addEventListener('tattva:installprompt',readInstallPrompt)
     window.addEventListener('appinstalled',handleInstalled)
-    return()=>{window.removeEventListener('beforeinstallprompt',handleInstallPrompt);window.removeEventListener('appinstalled',handleInstalled)}
+    readInstallPrompt()
+    return()=>{
+      window.removeEventListener('tattva:installprompt',readInstallPrompt)
+      window.removeEventListener('appinstalled',handleInstalled)
+    }
   },[])
   const installTattva=async()=>{
-    if(!installPrompt){
-      window.alert('TATTVA is preparing its one-tap install option. Please refresh this page once after the latest update has deployed, then tap Install app again.')
+    const pending=installPrompt||(window as Window & {__tattvaInstallPrompt?:BeforeInstallPromptEvent}).__tattvaInstallPrompt
+    if(!pending){
+      window.alert('The browser has not made its install prompt available yet. Please refresh TATTVA once; if it still does not appear, Chrome may not currently consider the site installable.')
       return
     }
-    await installPrompt.prompt()
-    const choice=await installPrompt.userChoice
+    await pending.prompt()
+    const choice=await pending.userChoice
     if(choice.outcome==='accepted')setIsInstalled(true)
     setInstallPrompt(null)
+    delete (window as Window & {__tattvaInstallPrompt?:BeforeInstallPromptEvent}).__tattvaInstallPrompt
   }
   useEffect(()=>{
     if(!supabase)return
