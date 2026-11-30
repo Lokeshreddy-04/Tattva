@@ -1323,3 +1323,18 @@ body{background:#f4f8fc}
   .mobile-article-subnav>a:active{border-color:var(--green);color:var(--green)}
   .article-content section{scroll-margin-top:62px}
 }
+
+
+/* Ensure the mobile section strip stays visible beneath the reading progress line */
+@media(max-width:700px){
+  .app .mobile-article-subnav{
+    display:flex !important;
+    position:sticky !important;
+    top:3px !important;
+    z-index:19 !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    min-height:38px;
+    flex-wrap:nowrap !important;
+  }
+}
