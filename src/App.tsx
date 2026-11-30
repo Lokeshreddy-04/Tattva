@@ -118,6 +118,10 @@ function App() {
     return()=>subscription.unsubscribe()
   },[])
   useEffect(()=>{
+    const givenName=String(session?.user.user_metadata?.given_name||'').trim()
+    if(session?.user&&!givenName)setAuthOpen(true)
+  },[session?.user.id,session?.user.user_metadata?.given_name])
+  useEffect(()=>{
     if(!supabase||!session?.user){setIsAdmin(false);return}
     supabase.from('profiles').select('role').eq('id',session.user.id).maybeSingle().then(({data})=>setIsAdmin(data?.role==='admin'))
   },[session?.user.id])
