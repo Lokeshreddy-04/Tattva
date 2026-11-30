@@ -256,3 +256,12 @@ body{background:#f3f7fb}
 .admin-row-actions .admin-publish-btn:disabled{opacity:.55;cursor:wait}
 .admin-row-actions button{border-radius:8px}
 @media(max-width:620px){.admin-row-actions{align-items:center;flex-wrap:wrap}.admin-row-actions .admin-publish-btn{padding:9px 10px}}
+
+/* AI Explorer: readable answer cards, source links and one-tap follow-ups. */
+.float-message{margin:0 0 12px;min-width:0;overflow-wrap:anywhere}
+.float-message p{margin:0;white-space:pre-wrap}
+.answer-sources,.answer-followups{display:grid;gap:7px;margin:11px 0 2px;padding-top:10px;border-top:1px solid var(--line)}
+.answer-sources>b,.answer-followups>b{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.answer-sources a{display:flex;align-items:center;gap:6px;font-size:10px;line-height:1.4;color:var(--green);text-decoration:none;overflow-wrap:anywhere}
+.answer-followups button{display:flex;align-items:flex-start;justify-content:space-between;gap:7px;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:10px/1.45 'DM Sans',sans-serif;text-align:left;cursor:pointer}
+.answer-followups button:hover{border-color:var(--green)}
