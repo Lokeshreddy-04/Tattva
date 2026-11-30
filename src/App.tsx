@@ -232,7 +232,8 @@ function App() {
   const toggleLike=async(id:number|string)=>{
     if(!session){setAuthOpen(true);return}
     if(!supabase)return
-    const story=allStories.find(item=>String(item.id)===String(id));if(!story)return
+    const story=allStories.find(item=>String(item.id)===String(id)) || (selectedStory&&String(selectedStory.id)===String(id)?selectedStory:null)
+    if(!story){window.alert('This article is not ready to like yet. Please refresh the page and try again.');return}
     const exists=liked.some(item=>String(item)===String(id))
     setLiked(current=>exists?current.filter(item=>String(item)!==String(id)):[...current,id])
     const result=exists
