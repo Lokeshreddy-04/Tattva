@@ -1278,3 +1278,48 @@ body{background:#f4f8fc}
     border-radius:6px;
   }
 }
+
+
+/* Mobile article section shortcuts: appear only after scrolling, directly below progress bar */
+.mobile-article-subnav{display:none}
+@media(max-width:700px){
+  .mobile-article-subnav{
+    position:sticky;
+    top:3px;
+    z-index:7;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    width:100%;
+    padding:8px 12px;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scrollbar-width:none;
+    background:color-mix(in srgb,var(--paper) 94%,transparent);
+    border-bottom:1px solid var(--line);
+    box-shadow:0 4px 12px rgba(20,35,48,.07);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+  }
+  .mobile-article-subnav::-webkit-scrollbar{display:none}
+  .mobile-article-subnav>span{
+    flex:0 0 auto;
+    color:var(--muted);
+    font:700 8px 'DM Sans',sans-serif;
+    letter-spacing:1px;
+    padding-right:3px;
+  }
+  .mobile-article-subnav>a{
+    flex:0 0 auto;
+    padding:6px 9px;
+    border:1px solid var(--line);
+    border-radius:20px;
+    color:var(--ink);
+    background:var(--paper);
+    text-decoration:none;
+    font:500 10px 'DM Sans',sans-serif;
+    white-space:nowrap;
+  }
+  .mobile-article-subnav>a:active{border-color:var(--green);color:var(--green)}
+  .article-content section{scroll-margin-top:62px}
+}
