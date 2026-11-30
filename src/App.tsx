@@ -8,6 +8,15 @@ import { ArrowRight, ArrowUpRight, Bookmark, Clock3, Compass, Download, Home, In
 
 type Story = { id:number|string; category:string; title:string; excerpt:string; time:string; image:string; tag?:string; authorId?:string|null; authorName?:string; editionSlot?:'morning'|'evening'|null }
 type ChatMessage = { role:'user'|'assistant'; content:string; sources?:TattvaAISource[]; followUps?:string[] }
+type ReadingRecord = { story:Story; progress:number; lastReadAt:number }
+const READING_HISTORY_KEY = 'tattva:reading-history:v1'
+function loadReadingHistory(): ReadingRecord[] {
+  try {
+    const raw=localStorage.getItem(READING_HISTORY_KEY)
+    const parsed=raw?JSON.parse(raw):[]
+    return Array.isArray(parsed)?parsed.filter(item=>item&&item.story&&typeof item.progress==='number').slice(0,20):[]
+  } catch { return [] }
+}
 interface BeforeInstallPromptEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome:'accepted'|'dismissed'; platform:string }> }
 const categoryImage = (category: string) => {
   const value = category.toLowerCase()
@@ -68,6 +77,7 @@ function App() {
   const [dark,setDark] = useState(false)
   const [selectedStory,setSelectedStory] = useState<Story | null>(null)
   const [readingProgress,setReadingProgress] = useState(0)
+  const [readingHistory,setReadingHistory] = useState<ReadingRecord[]>(loadReadingHistory)
   const [session,setSession] = useState<Session | null>(null)
   const [authOpen,setAuthOpen] = useState(false)
   const [authInitialMode,setAuthInitialMode] = useState<'signin'|'signup'>('signin')
@@ -80,6 +90,8 @@ function App() {
   const allStories = useMemo(()=>publishedArticles,[publishedArticles])
   const storySections = selectedStory ? (selectedStory.id === 1 ? articleSections : selectedArticle ? parseArticleSections(selectedArticle.content) : []) : []
   const filtered = useMemo(()=>allStories.filter(s=>(active==='All topics'||s.category.toLowerCase()===active.toLowerCase()) && (s.title+' '+s.excerpt).toLowerCase().includes(query.toLowerCase())),[allStories,active,query])
+  const continueReading = readingHistory.find(item=>item.progress>0&&item.progress<100) || null
+  const recentHistory = readingHistory.slice(0,5)
   const dailyEditions = useMemo(()=>{
     if(!publishedArticles.length)return {morning:null as Story|null,evening:null as Story|null}
     const dayNumber=Math.floor(Date.now()/86400000)
@@ -161,7 +173,13 @@ function App() {
     }
   }
   const openArticle=async(story:Story)=>{
-    setSelectedStory(story);setSelectedArticle(null);setReadingProgress(0);window.scrollTo({top:0,behavior:'smooth'})
+    const previous=readingHistory.find(item=>String(item.story.id)===String(story.id))
+    setSelectedStory(story);setSelectedArticle(null);setReadingProgress(previous?.progress||0);window.scrollTo({top:0,behavior:'smooth'})
+    setReadingHistory(current=>{
+      const next=[{story,progress:previous?.progress||0,lastReadAt:Date.now()},...current.filter(item=>String(item.story.id)!==String(story.id))].slice(0,20)
+      try{localStorage.setItem(READING_HISTORY_KEY,JSON.stringify(next))}catch(error){console.warn('TATTVA reading history could not be saved:',error)}
+      return next
+    })
     if(story.tag&&supabase){
       const cachedKey='tattva:article:'+story.tag
       try{
@@ -186,7 +204,32 @@ function App() {
     }
   }
   const closeArticle=()=>{setSelectedStory(null);setSelectedArticle(null);window.scrollTo({top:0,behavior:'smooth'})}
-  useEffect(()=>{if(!selectedStory)return;const update=()=>{const max=document.documentElement.scrollHeight-window.innerHeight;setReadingProgress(max>0?Math.min(100,Math.round(window.scrollY/max*100)):100)};update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update)},[selectedStory])
+  useEffect(()=>{
+    if(!selectedStory)return
+    const update=()=>{
+      const max=document.documentElement.scrollHeight-window.innerHeight
+      const nextProgress=max>0?Math.min(100,Math.round(window.scrollY/max*100)):100
+      setReadingProgress(current=>current===nextProgress?current:nextProgress)
+      setReadingHistory(current=>{
+        const existing=current.find(item=>String(item.story.id)===String(selectedStory.id))
+        if(!existing||existing.progress===nextProgress)return current
+        const next=current.map(item=>String(item.story.id)===String(selectedStory.id)?{...item,progress:nextProgress,lastReadAt:Date.now()}:item)
+        try{localStorage.setItem(READING_HISTORY_KEY,JSON.stringify(next))}catch(error){console.warn('TATTVA reading progress could not be saved:',error)}
+        return next
+      })
+    }
+    update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update)
+  },[selectedStory])
+  useEffect(()=>{
+    if(!selectedStory||!selectedArticle)return
+    const savedProgress=readingHistory.find(item=>String(item.story.id)===String(selectedStory.id))?.progress||0
+    if(savedProgress<=0||savedProgress>=100)return
+    const frame=requestAnimationFrame(()=>{
+      const max=document.documentElement.scrollHeight-window.innerHeight
+      window.scrollTo({top:max*savedProgress/100,behavior:'auto'})
+    })
+    return()=>cancelAnimationFrame(frame)
+  },[selectedArticle,selectedStory?.id])
   const shareArticle=async()=>{if(!selectedStory)return;const data={title:selectedStory.title,text:selectedStory.excerpt,url:window.location.href};if(navigator.share){try{await navigator.share(data)}catch{}}else if(navigator.clipboard){await navigator.clipboard.writeText(window.location.href);window.alert('Article link copied.')}}
   const explore=async(q:string)=>{
     const question=q.trim()
@@ -217,6 +260,7 @@ function App() {
       {page==='home' ? <section className="publication-home">
         <div className="publication-heading"><span className="section-kicker">TATTVA JOURNAL · KNOWLEDGE, THOUGHTFULLY TOLD</span><h1>Explore ideas.<br/><em>Understand the world.</em></h1><p>Read editor-curated stories across history, geography, science, culture and more.</p><button className="primary-btn" onClick={()=>setPage('discover')}>Browse all published stories <ArrowRight size={16}/></button></div>
         {dailyEditions.morning && <section className="daily-editions"><div className="daily-editions-heading"><span className="section-kicker">YOUR DAILY KNOWLEDGE ROUTINE</span><h2>Today on TATTVA.</h2><p>Two thoughtful reads, chosen for your day.</p></div><div className="daily-edition-grid">{([{label:'Morning Edition',story:dailyEditions.morning,icon:'☀'},{label:'Evening Edition',story:dailyEditions.evening,icon:'☾'}] as const).map(({label,story,icon})=>story ? <article className="daily-edition-card" key={label}><div className="daily-edition-label"><span>{icon} {label}</span><small>{story.editionSlot=== (label.startsWith('Morning')?'morning':'evening')?'EDITOR’S PICK':'DAILY PICK'}</small></div><button className="daily-edition-open" onClick={()=>openArticle(story)}><img src={story.image} alt={story.title}/><div className="daily-edition-copy"><span className="story-meta">{story.category} · {story.time}</span><h3>{story.title}</h3><p>{story.excerpt}</p><span className="mini-link">Read this edition <ArrowRight size={14}/></span></div></button></article> : null)}</div></section>}
+        {(continueReading||recentHistory.length>0)&&<section className="reading-hub"><div className="reading-hub-heading"><div><span className="section-kicker">YOUR READING JOURNEY</span><h2>Pick up where you left off.</h2><p>Your reading activity stays on this device.</p></div></div>{continueReading&&<button className="continue-reading-card" onClick={()=>openArticle(continueReading.story)}><img src={continueReading.story.image} alt={continueReading.story.title}/><span className="continue-reading-copy"><small>CONTINUE READING · {continueReading.progress}% COMPLETE</small><b>{continueReading.story.title}</b><span>{continueReading.story.category} · {continueReading.story.time}</span><span className="reading-progress-meter"><i style={{width:continueReading.progress+'%'}}/></span><strong>Continue story <ArrowRight size={14}/></strong></span></button>}{recentHistory.length>0&&<div className="recent-reading-list"><div className="recent-reading-title"><h3>Recently viewed</h3><span>{recentHistory.length} of 20 saved</span></div><div className="recent-reading-items">{recentHistory.map(item=><button className="recent-reading-item" key={String(item.story.id)} onClick={()=>openArticle(item.story)}><img src={item.story.image} alt=""/><span><b>{item.story.title}</b><small>{item.story.category} · {item.progress}% read</small></span><ArrowRight size={15}/></button>)}</div></div>}</section>}
         {Array.from(new Set(publishedArticles.map(a=>a.category))).map(category=><section className="category-shelf" key={category}><div className="shelf-heading"><div><span className="section-kicker">EXPLORE BY TOPIC</span><h2>{category}</h2></div><button className="text-link" onClick={()=>{setActive(category);setPage('discover')}}>View all <ArrowRight size={15}/></button></div><div className="publication-cards">{publishedArticles.filter(a=>a.category===category).slice(0,4).map(story=><article className="publication-card" key={story.id}><button className="publication-card-open" onClick={()=>openArticle(story)}><img src={story.image} alt={story.title}/><span className="story-meta">{story.category} · {story.time}</span><h3>{story.title}</h3><p>{story.excerpt}</p></button><div className="publication-author">By {story.authorName||'TATTVA Editorial'}</div></article>)}</div></section>)}
         {publishedArticles.length===0&&<div className="publication-empty"><h2>New stories are on their way.</h2><p>Editor-published articles will appear here, organised by category.</p></div>}
       </section> : <section className="discover-page">
