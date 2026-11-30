@@ -1577,3 +1577,41 @@ body{background:#f4f8fc}
   .app .article-byline .article-action{min-height:40px;padding:9px 10px;font-size:10px;flex:0 0 auto}
   .app .article-byline .byline-spacer{flex-basis:100%}
 }
+
+
+/* Unified TATTVA navigation button styling for both themes */
+.app .topbar .nav .nav-icon-link,
+.app .mobile-bottom-nav button{
+  color:var(--muted);
+  background:transparent;
+  border:1px solid transparent;
+  transition:color .18s ease,background .18s ease,border-color .18s ease;
+}
+.app .topbar .nav .nav-icon-link:hover,
+.app .mobile-bottom-nav button:hover{
+  color:var(--green);
+  background:var(--pale);
+  border-color:var(--line);
+}
+.app .topbar .nav .nav-icon-link.active,
+.app .mobile-bottom-nav button.active{
+  color:var(--green);
+  background:var(--pale);
+  border-color:var(--line);
+}
+.app .topbar .nav .nav-icon-link[aria-label="Admin"],
+.app .mobile-bottom-nav button[aria-label="Admin"]{
+  color:var(--green);
+}
+.app .topbar .nav .nav-icon-link[aria-label="Admin"]:hover,
+.app .mobile-bottom-nav button[aria-label="Admin"]:hover{
+  color:var(--green);
+  background:var(--pale);
+}
+.app .mobile-bottom-nav button{
+  font-family:inherit;
+  font-size:10px;
+  font-weight:600;
+}
+.app .mobile-bottom-nav button svg{stroke-width:1.8}
+.app footer#about{scroll-margin-top:24px}
