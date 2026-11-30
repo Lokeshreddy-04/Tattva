@@ -1464,3 +1464,47 @@ body{background:#f4f8fc}
     border-radius:7px;
   }
 }
+
+
+/* TATTVA Library is a dedicated destination with compact saved-story rows */
+.app .library-page{
+  width:min(100% - 48px,1080px);
+  margin:34px auto 70px;
+  padding:0;
+}
+.app .library-page .library-strip{padding:17px 20px;margin-bottom:22px;border-radius:12px}
+.app .library-page .library-heading{margin:20px 0 10px}
+.app .library-page .library-heading h2{font-size:21px}
+.app .library-page .library-list{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+.app .library-page .library-item{
+  min-width:0;
+  display:grid;
+  grid-template-columns:76px minmax(0,1fr) 30px;
+  align-items:center;
+  gap:10px;
+  padding:9px;
+  border-radius:10px;
+}
+.app .library-page .library-item>img{width:76px;height:72px;object-fit:cover;border-radius:6px}
+.app .library-page .library-item-copy .story-meta{font-size:8px;line-height:1.3}
+.app .library-page .library-item-copy h3{font-size:15px;line-height:1.25;margin:4px 0}
+.app .library-page .library-item-copy p{font-size:11px;line-height:1.4;margin:3px 0 5px}
+.app .library-page .library-item-copy .mini-link{font-size:10px}
+.app .library-page .library-remove{width:28px;height:28px;display:grid;place-items:center}
+@media(max-width:700px){
+  .app .library-page{width:calc(100% - 24px);margin:22px auto 54px}
+  .app .library-page .library-strip{padding:12px;margin-bottom:17px}
+  .app .library-page .library-heading{margin:17px 0 9px}
+  .app .library-page .library-heading h2{font-size:18px}
+  .app .library-page .library-list{grid-template-columns:1fr;gap:8px}
+  .app .library-page .library-item{grid-template-columns:62px minmax(0,1fr) 28px;gap:9px;padding:8px;border-radius:9px}
+  .app .library-page .library-item>img{width:62px;height:58px}
+  .app .library-page .library-item-copy h3{font-size:13px;line-height:1.22}
+  .app .library-page .library-item-copy p{font-size:10px;line-height:1.35}
+  .app .library-page .library-item-copy .story-meta{font-size:7px}
+  .app .library-page .library-remove{width:26px;height:26px}
+}
