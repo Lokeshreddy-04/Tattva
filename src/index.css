@@ -956,3 +956,20 @@ body{background:#f4f8fc}
   }
   .app button{transition:none!important}
 }
+
+/* Mobile reading catalogue — use more of the available screen width */
+@media(max-width:620px){
+  .app main:not(.article-page){
+    padding-left:10px;
+    padding-right:10px;
+  }
+  .publication-home,
+  .discover-page{
+    padding-left:8px;
+    padding-right:8px;
+  }
+  .daily-editions{
+    padding-left:8px;
+    padding-right:8px;
+  }
+}
