@@ -311,47 +311,47 @@ body{background:#f3f7fb}
 .install-app-btn:hover{background:var(--pale);border-color:var(--green)}
 @media(max-width:620px){.install-app-btn{padding:8px 9px}.install-app-btn span{display:none}}
 
-/* TATTVA soft editorial palette: warm ivory, sage and muted clay */
+/* TATTVA light-blue editorial palette: airy, calm and understated */
 :root{color-scheme:light}
-body{background:#f7f6f1}
+body{background:#f4f8fc}
 .app,.app.dark{
-  --bg:#f7f6f1;
-  --paper:#fffefa;
-  --ink:#343a33;
-  --muted:#77796f;
-  --line:#e8e5dc;
-  --green:#71836d;
-  --pale:#edf0e8;
+  --bg:#f4f8fc;
+  --paper:#ffffff;
+  --ink:#303b46;
+  --muted:#73808b;
+  --line:#e0eaf1;
+  --green:#789bb8;
+  --pale:#eaf2f8;
   background:var(--bg);
   color:var(--ink);
 }
-.brand-mark,.byline-mark{background:#e7ece2;color:#53664f}
-.primary-btn,.floating-ai-trigger,.chat-input button,.floating-ai-input button{background:#71836d;color:#fffefa}
-.primary-btn:hover,.floating-ai-trigger:hover{background:#5f715b}
-.category.active,.category:hover{background:#71836d;border-color:#71836d;color:#fffefa}
-.article-action.active,.reaction-btn.selected{color:#64765f;border-color:#c6d0bf}
-.reaction-btn.selected{background:#edf0e8}
-.image-label{background:#fffefa;color:#64765f}
-.explore-panel{background:#edf0e8;color:#3f493c}
-.ai-icon,.assistant-avatar{background:#e7ece2;color:#64765f}
-.trust-note{color:#64765f}
-.chat-beta{background:#edf0e8;color:#64765f}
-.answer-message{background:#f0f1eb;color:#454a40}
-.nav-page-link:hover,.nav a:hover,.sign-in:hover,.text-link:hover,.story-link:hover,.mini-link:hover{color:#64765f}
-.article-takeaway,.admin-stat.active{background:#edf0e8}
-.reading-progress-fill{background:#87977f}
-.admin-row-actions .admin-publish-btn{background:#71836d;border-color:#71836d}
-.install-app-btn{color:#64765f;border-color:#dedfd5;background:#fffefa}
-.install-app-btn:hover{background:#edf0e8;border-color:#b9c5b1}
-.nav-icon-link{color:#71836d;border-color:#dfe3d8}
-.nav-icon-link:hover,.nav-icon-link.active{color:#53664f;border-color:#aebba5;background:#edf0e8}
-.admin-row-actions .admin-edition-btn.active{color:#64765f;border-color:#c6d0bf;background:#edf0e8}
-.publication-heading h1 em,.explore-intro h2 em{color:#71836d}
-.app.dark .image-label{background:#fffefa;color:#64765f}
-.app.dark .reaction-btn.selected{background:#edf0e8;color:#64765f}
-.app.dark .nav-icon-link{color:#71836d}
-.app.dark .nav-icon-link:hover,.app.dark .nav-icon-link.active{color:#53664f;border-color:#aebba5}
+.brand-mark,.byline-mark{background:#e8f1f8;color:#587b98}
+.primary-btn,.floating-ai-trigger,.chat-input button,.floating-ai-input button{background:#789bb8;color:#fff}
+.primary-btn:hover,.floating-ai-trigger:hover{background:#6689a6}
+.category.active,.category:hover{background:#789bb8;border-color:#789bb8;color:#fff}
+.article-action.active,.reaction-btn.selected{color:#6689a6;border-color:#c5d9e8}
+.reaction-btn.selected{background:#eaf2f8}
+.image-label{background:#fff;color:#6689a6}
+.explore-panel{background:#eaf2f8;color:#3d4c59}
+.ai-icon,.assistant-avatar{background:#e8f1f8;color:#6689a6}
+.trust-note{color:#6689a6}
+.chat-beta{background:#eaf2f8;color:#6689a6}
+.answer-message{background:#f0f5f9;color:#46535e}
+.nav-page-link:hover,.nav a:hover,.sign-in:hover,.text-link:hover,.story-link:hover,.mini-link:hover{color:#6689a6}
+.article-takeaway,.admin-stat.active{background:#eaf2f8}
+.reading-progress-fill{background:#91b2cc}
+.admin-row-actions .admin-publish-btn{background:#789bb8;border-color:#789bb8}
+.install-app-btn{color:#6689a6;border-color:#dce7ef;background:#fff}
+.install-app-btn:hover{background:#eaf2f8;border-color:#bfd3e2}
+.nav-icon-link{color:#789bb8;border-color:#dce7ef}
+.nav-icon-link:hover,.nav-icon-link.active{color:#587b98;border-color:#b8cedf;background:#eaf2f8}
+.admin-row-actions .admin-edition-btn.active{color:#6689a6;border-color:#c5d9e8;background:#eaf2f8}
+.publication-heading h1 em,.explore-intro h2 em{color:#789bb8}
+.app.dark .image-label{background:#fff;color:#6689a6}
+.app.dark .reaction-btn.selected{background:#eaf2f8;color:#6689a6}
+.app.dark .nav-icon-link{color:#789bb8}
+.app.dark .nav-icon-link:hover,.app.dark .nav-icon-link.active{color:#587b98;border-color:#b8cedf}
 @media(max-width:620px){
- .topbar .nav,.topbar .nav.open{background:rgba(255,254,250,.97)}
- .app.dark .topbar .nav,.app.dark .topbar .nav.open{background:rgba(255,254,250,.97)}
+ .topbar .nav,.topbar .nav.open{background:rgba(255,255,255,.97)}
+ .app.dark .topbar .nav,.app.dark .topbar .nav.open{background:rgba(255,255,255,.97)}
 }
