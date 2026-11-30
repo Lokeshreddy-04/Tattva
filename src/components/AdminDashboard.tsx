@@ -5,7 +5,9 @@ import { supabase } from '../lib/supabase'
 import AdminAIStudio from './AdminAIStudio'
 
 type ArticleStatus = 'draft' | 'review' | 'published'
+type EditionSlot = 'morning' | 'evening' | null
 type Article = {
+  edition_slot?: EditionSlot
   slug: string
   title: string
   author_name: string
@@ -113,6 +115,20 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
     if (saveError) { setError(saveError.message); return }
     setMessage('Article saved.'); setEditing(false); await load()
   }
+  const setEdition = async (article: Article, slot: Exclude<EditionSlot, null>) => {
+    if (!supabase || article.status !== 'published') return
+    setBusy(true); setError(''); setMessage('')
+    const nextSlot: EditionSlot = article.edition_slot === slot ? null : slot
+    if (nextSlot) {
+      const { error: clearError } = await supabase.from('articles').update({ edition_slot: null }).eq('edition_slot', slot)
+      if (clearError) { setBusy(false); setError('Could not update the edition: ' + clearError.message); return }
+    }
+    const { error: updateError } = await supabase.from('articles').update({ edition_slot: nextSlot }).eq('slug', article.slug)
+    setBusy(false)
+    if (updateError) { setError('Could not update the edition: ' + updateError.message); await load(); return }
+    setMessage(nextSlot ? '“' + article.title + '” is now the ' + slot + ' edition pick.' : 'Automatic ' + slot + ' edition selection restored.')
+    await load()
+  }
   const publish = async (article: Article) => {
     if (!supabase || article.status === 'published') return
     if (!window.confirm('Publish this article now? It will become visible to everyone in Discover.')) return
@@ -188,7 +204,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
     <section className="admin-list-section"><div className="admin-list-heading"><div><span className="section-kicker">YOUR CONTENT</span><h2>{filter==='all'?'All articles':filter+' articles'}</h2></div><div className="admin-tools"><label className="admin-select-all"><input type="checkbox" checked={allVisibleSelected} onChange={e=>toggleSelectAll(e.target.checked)} disabled={busy || visible.length===0}/> <span>Select all</span></label>{selectedSlugs.length>0 && <button className="admin-delete-selected" onClick={()=>void deleteSelected()} disabled={busy}><Trash2 size={14}/> Delete selected ({selectedSlugs.length})</button>}<input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={importFile}/><button className="outline-btn" onClick={()=>fileRef.current?.click()} disabled={busy}><FileUp size={15}/> Bulk import CSV</button><button className="admin-refresh" onClick={()=>void load()} disabled={busy} aria-label="Refresh articles"><RefreshCw size={16}/></button></div></div>
       {busy && <p className="admin-muted">Working…</p>}
       {!busy && visible.length===0 && <div className="admin-empty"><p>No articles here yet.</p><button className="mini-link" onClick={startNew}>Create your first article <Plus size={14}/></button></div>}
-      <div className="admin-article-list">{visible.map(article=><article className="admin-article-row" key={article.slug}><label className="admin-select-checkbox"><input type="checkbox" checked={selectedSlugs.includes(article.slug)} onChange={e=>toggleSelected(article.slug,e.target.checked)} aria-label={'Select '+article.title} disabled={busy}/></label><div className="admin-article-copy"><span className="story-meta">{article.category} · {article.status.toUpperCase()}</span><h3>{article.title}</h3><p>{article.excerpt}</p></div><div className="admin-row-actions"><button onClick={()=>edit(article)} aria-label={'Edit '+article.title} title="Edit article"><Pencil size={16}/></button>{article.status !== 'published' && <button className="admin-publish-btn" onClick={()=>void publish(article)} disabled={busy} aria-label={'Publish '+article.title} title="Publish article"><Send size={14}/><span>Publish</span></button>}<button onClick={()=>void remove(article.slug)} aria-label={'Delete '+article.title} title="Delete article"><Trash2 size={16}/></button></div></article>)}</div>
+      <div className="admin-article-list">{visible.map(article=><article className="admin-article-row" key={article.slug}><label className="admin-select-checkbox"><input type="checkbox" checked={selectedSlugs.includes(article.slug)} onChange={e=>toggleSelected(article.slug,e.target.checked)} aria-label={'Select '+article.title} disabled={busy}/></label><div className="admin-article-copy"><span className="story-meta">{article.category} · {article.status.toUpperCase()}{article.edition_slot ? ' · '+article.edition_slot.toUpperCase()+' EDITION' : ''}</span><h3>{article.title}</h3><p>{article.excerpt}</p></div><div className="admin-row-actions"><button onClick={()=>edit(article)} aria-label={'Edit '+article.title} title="Edit article"><Pencil size={16}/></button>{article.status !== 'published' && <button className="admin-publish-btn" onClick={()=>void publish(article)} disabled={busy} aria-label={'Publish '+article.title} title="Publish article"><Send size={14}/><span>Publish</span></button>}{article.status === 'published' && <><button className={article.edition_slot==='morning'?'admin-edition-btn active':'admin-edition-btn'} onClick={()=>void setEdition(article,'morning')} disabled={busy} title="Select as Morning Edition">☀ <span>Morning</span></button><button className={article.edition_slot==='evening'?'admin-edition-btn active':'admin-edition-btn'} onClick={()=>void setEdition(article,'evening')} disabled={busy} title="Select as Evening Edition">☾ <span>Evening</span></button></>}<button onClick={()=>void remove(article.slug)} aria-label={'Delete '+article.title} title="Delete article"><Trash2 size={16}/></button></div></article>)}</div>
     </section>
     <div className="admin-import-note"><b>Bulk CSV format</b><p>Required columns: <code>title, category, excerpt, content</code>. Optional columns: <code>slug, hero_image, sources</code>. Add a direct image URL in <code>hero_image</code> to display a cover image; leave it blank to use TATTVA’s category image. Separate multiple source URLs with a vertical bar (|). Wrap CSV fields containing commas or line breaks in double quotes. Every imported article starts as a draft.</p><a href="/tattva-articles-template.csv" download>Download CSV template</a></div>
   </main>
