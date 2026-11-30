@@ -973,3 +973,17 @@ body{background:#f4f8fc}
     padding-right:8px;
   }
 }
+
+/* Slightly tighter mobile side spacing */
+@media(max-width:620px){
+  .app main:not(.article-page){
+    padding-left:7px;
+    padding-right:7px;
+  }
+  .publication-home,
+  .discover-page,
+  .daily-editions{
+    padding-left:6px;
+    padding-right:6px;
+  }
+}
