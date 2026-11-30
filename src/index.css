@@ -1615,3 +1615,82 @@ body{background:#f4f8fc}
 }
 .app .mobile-bottom-nav button svg{stroke-width:1.8}
 .app footer#about{scroll-margin-top:24px}
+
+
+/* TATTVA glass navigation system — desktop and mobile */
+.app .topbar .nav{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  padding:6px;
+  border:1px solid rgba(255,255,255,.48);
+  border-radius:18px;
+  background:rgba(255,255,255,.42);
+  -webkit-backdrop-filter:blur(18px) saturate(155%);
+  backdrop-filter:blur(18px) saturate(155%);
+  box-shadow:0 8px 28px rgba(35,55,45,.08),inset 0 1px 0 rgba(255,255,255,.55);
+}
+.app.dark .topbar .nav{
+  background:rgba(24,31,29,.48);
+  border-color:rgba(255,255,255,.12);
+  box-shadow:0 8px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.07);
+}
+.app .topbar .nav .nav-icon-link{
+  min-width:38px;
+  min-height:36px;
+  border-radius:12px;
+  background:transparent;
+}
+.app .topbar .nav .nav-icon-link.active{
+  background:rgba(255,255,255,.62);
+  border-color:rgba(255,255,255,.65);
+  box-shadow:0 3px 12px rgba(35,55,45,.08),inset 0 1px 0 rgba(255,255,255,.65);
+}
+.app.dark .topbar .nav .nav-icon-link.active{
+  background:rgba(255,255,255,.12);
+  border-color:rgba(255,255,255,.13);
+  box-shadow:0 3px 12px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08);
+}
+@media(max-width:620px){
+  .app .mobile-bottom-nav{
+    left:12px!important;
+    right:12px!important;
+    bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
+    width:auto!important;
+    min-height:62px!important;
+    padding:7px 9px!important;
+    border:1px solid rgba(255,255,255,.58)!important;
+    border-radius:20px!important;
+    background:rgba(250,252,249,.70)!important;
+    -webkit-backdrop-filter:blur(22px) saturate(170%)!important;
+    backdrop-filter:blur(22px) saturate(170%)!important;
+    box-shadow:0 10px 34px rgba(31,48,39,.16),inset 0 1px 0 rgba(255,255,255,.78)!important;
+  }
+  .app.dark .mobile-bottom-nav{
+    background:rgba(23,30,28,.76)!important;
+    border-color:rgba(255,255,255,.14)!important;
+    box-shadow:0 10px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.09)!important;
+  }
+  .app .mobile-bottom-nav button{
+    min-height:46px!important;
+    border:1px solid transparent!important;
+    border-radius:13px!important;
+    background:transparent!important;
+    color:var(--muted)!important;
+    transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+  }
+  .app .mobile-bottom-nav button.active{
+    color:var(--green)!important;
+    background:rgba(255,255,255,.68)!important;
+    border-color:rgba(255,255,255,.72)!important;
+    box-shadow:0 3px 12px rgba(31,48,39,.09),inset 0 1px 0 rgba(255,255,255,.8)!important;
+  }
+  .app.dark .mobile-bottom-nav button.active{
+    color:#d7e9df!important;
+    background:rgba(255,255,255,.13)!important;
+    border-color:rgba(255,255,255,.13)!important;
+    box-shadow:0 3px 12px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08)!important;
+  }
+  .app .mobile-bottom-nav button:active{transform:scale(.96)}
+  .app .mobile-bottom-nav button svg{width:18px;height:18px}
+}
