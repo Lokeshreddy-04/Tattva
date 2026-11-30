@@ -1168,3 +1168,27 @@ body{background:#f4f8fc}
   .related-story-card,.app .floating-ai-trigger{transition:none}
   .related-story-card:hover,.app .floating-ai-trigger:hover{transform:none}
 }
+
+
+/* Compact related-story rows on mobile: keep images subtle and let titles lead */
+@media(max-width:700px){
+  .related-stories{margin-top:34px;padding-top:26px}
+  .related-stories-heading h2{font-size:25px}
+  .related-stories-heading p{font-size:12px;margin-bottom:14px}
+  .related-stories-grid{gap:9px}
+  .related-story-card{
+    grid-template-columns:68px minmax(0,1fr);
+    gap:4px 11px;
+    padding:8px;
+    border-radius:9px;
+  }
+  .related-story-card img{
+    width:68px;
+    height:62px;
+    grid-row:1 / span 3;
+    border-radius:6px;
+  }
+  .related-story-card .story-meta{font-size:7px;letter-spacing:.7px}
+  .related-story-card>b{font-size:14px;line-height:1.25}
+  .related-story-link{font-size:9px;padding-top:1px}
+}
