@@ -1001,3 +1001,37 @@ body{background:#f4f8fc}
     padding-right:12px;
   }
 }
+
+
+/* Keep the AI Explorer launcher clearly visible above the mobile bottom navigation */
+@media(max-width:620px){
+  .app .floating-ai{
+    position:fixed !important;
+    right:14px !important;
+    bottom:calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index:999 !important;
+    display:flex !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    pointer-events:auto !important;
+  }
+  .app .floating-ai-trigger{
+    display:grid !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    pointer-events:auto !important;
+    width:52px !important;
+    height:52px !important;
+    min-width:52px;
+    min-height:52px;
+    border-radius:50% !important;
+    position:relative;
+    z-index:1000;
+    box-shadow:0 5px 22px rgba(25,55,78,.32);
+  }
+  .app .floating-ai-trigger svg{
+    width:23px;
+    height:23px;
+    display:block;
+  }
+}
