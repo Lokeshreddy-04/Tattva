@@ -71,3 +71,15 @@ create policy "Users can remove their own article likes"
 
 create index if not exists article_likes_user_created_idx
   on public.article_likes (user_id, created_at desc);
+
+
+-- Compatibility migration for existing article_likes tables.
+alter table public.article_likes
+  add column if not exists article_title text not null default '',
+  add column if not exists article_category text not null default '',
+  add column if not exists article_excerpt text not null default '',
+  add column if not exists article_image text not null default '';
+
+alter table public.article_likes enable row level security;
+
+grant select, insert, delete on public.article_likes to authenticated;
