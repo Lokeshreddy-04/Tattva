@@ -246,7 +246,8 @@ function App() {
       const max=document.documentElement.scrollHeight-window.innerHeight
       const nextProgress=max>0?Math.min(100,Math.round(window.scrollY/max*100)):100
       setReadingProgress(current=>current===nextProgress?current:nextProgress)
-      setHasScrolledArticle(current=>current===(window.scrollY>90)?current:window.scrollY>90)
+      const heroImage=document.querySelector('.article-hero-image');const showSectionNav=heroImage?heroImage.getBoundingClientRect().bottom<=3:window.scrollY>90
+      setHasScrolledArticle(current=>current===showSectionNav?current:showSectionNav)
       setReadingHistory(current=>{
         const existing=current.find(item=>String(item.story.id)===String(selectedStory.id))
         if(!existing||existing.progress===nextProgress)return current
