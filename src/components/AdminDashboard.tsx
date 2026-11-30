@@ -114,7 +114,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
     const now = new Date().toISOString()
     const { error: publishError } = await supabase.from('articles').update({
       status: 'published',
-      published_at: article.status === 'published' ? undefined : now,
+      published_at: now,
       updated_at: now,
     }).eq('slug', article.slug)
     setBusy(false)
