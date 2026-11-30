@@ -308,6 +308,18 @@ function App() {
     update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update)
   },[selectedStory])
   useEffect(()=>{
+    if(selectedStory||page!=='home'||adminView)return
+    let previousScrollY=window.scrollY
+    const updateNavigation=()=>{
+      const currentScrollY=window.scrollY
+      if(currentScrollY>previousScrollY+3)setMobileNavHidden(true)
+      else if(currentScrollY<previousScrollY-3)setMobileNavHidden(false)
+      previousScrollY=currentScrollY
+    }
+    window.addEventListener('scroll',updateNavigation,{passive:true})
+    return()=>window.removeEventListener('scroll',updateNavigation)
+  },[selectedStory,page,adminView])
+  useEffect(()=>{
     if(!selectedStory||resumeScrollY===null)return
     if(selectedStory.id!==1&&!selectedArticle)return
     const frame=requestAnimationFrame(()=>{
