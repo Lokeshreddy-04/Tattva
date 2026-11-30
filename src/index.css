@@ -1763,3 +1763,31 @@ body{background:#f4f8fc}
   }
   .app .mobile-bottom-nav button.nav-icon-link svg{width:19px!important;height:19px!important}
 }
+
+
+/* Mobile reading navigation: larger glass icon targets, hidden on upward scroll */
+@media(max-width:620px){
+  .app .mobile-bottom-nav{
+    transition:transform .24s ease,opacity .2s ease,visibility .24s ease!important;
+    will-change:transform,opacity;
+  }
+  .app .mobile-bottom-nav.is-hidden{
+    transform:translateY(calc(100% + 18px))!important;
+    opacity:0!important;
+    visibility:hidden!important;
+    pointer-events:none!important;
+  }
+  .app .mobile-bottom-nav button.nav-icon-link{
+    flex:0 1 50px!important;
+    width:50px!important;
+    height:50px!important;
+    min-width:48px!important;
+    min-height:48px!important;
+    border-radius:14px!important;
+  }
+  .app .mobile-bottom-nav button.nav-icon-link svg{
+    width:23px!important;
+    height:23px!important;
+    stroke-width:1.9;
+  }
+}
