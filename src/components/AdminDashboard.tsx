@@ -25,6 +25,47 @@ function makeSlug(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
 
+
+type CommonsImageInfo = {
+  thumburl?: string
+  descriptionurl?: string
+  extmetadata?: Record<string, { value?: string }>
+}
+
+function cleanMetadata(value?: string) {
+  return (value || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\\s+/g, ' ').trim()
+}
+
+async function findCommonsCover(query: string): Promise<{ url: string; source: { label: string; url: string } } | null> {
+  const params = new URLSearchParams({
+    action: 'query',
+    generator: 'search',
+    gsrsearch: 'filetype:bitmap ' + query,
+    gsrnamespace: '6',
+    gsrlimit: '1',
+    prop: 'imageinfo',
+    iiprop: 'url|extmetadata',
+    iiurlwidth: '1200',
+    format: 'json',
+    origin: '*',
+  })
+  const response = await fetch('https://commons.wikimedia.org/w/api.php?' + params.toString())
+  if (!response.ok) throw new Error('Wikimedia image search failed (' + response.status + ').')
+  const data = await response.json() as { query?: { pages?: Record<string, { title?: string; imageinfo?: CommonsImageInfo[] }> } }
+  const page = Object.values(data.query?.pages || {})[0]
+  const info = page?.imageinfo?.[0]
+  const imageUrl = info?.thumburl || info?.url
+  const pageUrl = info?.descriptionurl
+  if (!imageUrl || !pageUrl) return null
+  const metadata = info?.extmetadata || {}
+  const creator = cleanMetadata(metadata.Artist?.value) || cleanMetadata(metadata.Credit?.value) || 'Creator not listed'
+  const license = cleanMetadata(metadata.LicenseShortName?.value) || 'Licence details on source page'
+  return {
+    url: imageUrl,
+    source: { label: 'Cover image: ' + creator + ' · ' + license + ' (Wikimedia Commons)', url: pageUrl },
+  }
+}
+
 function parseCsv(text: string): Record<string, string>[] {
   const rows: string[][] = []
   let row: string[] = [], cell = '', quoted = false
@@ -129,20 +170,41 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   }
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]; if (!file || !supabase) return
-    setBusy(true); setError(''); setMessage('')
+    setBusy(true); setError(''); setMessage('Reading CSV and finding cover images…')
     try {
       const records = parseCsv(await file.text())
-      const payload = records.map((row, index) => {
+      const payload: Array<Record<string, unknown>> = []
+      let imagesFound = 0
+      let imagesMissing = 0
+      for (let index = 0; index < records.length; index++) {
+        const row = records[index]
         const title = row.title || ''
         const slug = makeSlug(row.slug || title)
         if (!slug || !row.category || !row.excerpt || !row.content) throw new Error('Row ' + (index + 2) + ' is missing title, category, excerpt or content.')
         let sources: { label: string; url: string }[] = []
         if (row.sources) sources = row.sources.split('|').map(url => url.trim()).filter(Boolean).map(url => ({ label: url, url }))
-        return { slug, title, category: row.category, excerpt: row.excerpt, hero_image: row.hero_image || '', content: row.content, sources, status: 'draft' as ArticleStatus, author_id: null, published_at: null }
-      })
+        let heroImage = row.hero_image || ''
+        if (!heroImage) {
+          try {
+            const match = await findCommonsCover(row.image_query || title)
+            if (match) {
+              heroImage = match.url
+              sources.push(match.source)
+              imagesFound++
+            } else imagesMissing++
+          } catch (imageError) {
+            imagesMissing++
+            console.warn('Cover image lookup failed for "' + title + '":', imageError)
+          }
+          setMessage('Finding cover images… ' + (index + 1) + ' of ' + records.length + ' articles checked.')
+          // Keep the public Commons API requests gentle during large imports.
+          if (index < records.length - 1) await new Promise(resolve => window.setTimeout(resolve, 300))
+        } else imagesFound++
+        payload.push({ slug, title, category: row.category, excerpt: row.excerpt, hero_image: heroImage, content: row.content, sources, status: 'draft', author_id: null, published_at: null })
+      }
       const { error: importError } = await supabase.from('articles').upsert(payload, { onConflict: 'slug' })
       if (importError) throw importError
-      setMessage(payload.length + ' articles imported as drafts. Review each article before publishing.')
+      setMessage(payload.length + ' articles imported as drafts. Cover images found for ' + imagesFound + '; no image found for ' + imagesMissing + '. Review the images and attribution before publishing.')
       await load()
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not import this CSV.') }
     finally { setBusy(false); event.target.value = '' }
@@ -171,6 +233,6 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
       {!busy && visible.length===0 && <div className="admin-empty"><p>No articles here yet.</p><button className="mini-link" onClick={startNew}>Create your first article <Plus size={14}/></button></div>}
       <div className="admin-article-list">{visible.map(article=><article className="admin-article-row" key={article.slug}><div className="admin-article-copy"><span className="story-meta">{article.category} · {article.status.toUpperCase()}</span><h3>{article.title}</h3><p>{article.excerpt}</p></div><div className="admin-row-actions"><button onClick={()=>edit(article)} aria-label={'Edit '+article.title} title="Edit article"><Pencil size={16}/></button>{article.status !== 'published' && <button className="admin-publish-btn" onClick={()=>void publish(article)} disabled={busy} aria-label={'Publish '+article.title} title="Publish article"><Send size={14}/><span>Publish</span></button>}<button onClick={()=>void remove(article.slug)} aria-label={'Delete '+article.title} title="Delete article"><Trash2 size={16}/></button></div></article>)}</div>
     </section>
-    <div className="admin-import-note"><b>Bulk CSV format</b><p>Required columns: <code>title, category, excerpt, content</code>. Optional columns: <code>slug, hero_image, sources</code>. Separate multiple source URLs with a vertical bar (|). Wrap CSV fields containing commas or line breaks in double quotes. Every imported article starts as a draft.</p><a href="/tattva-articles-template.csv" download>Download CSV template</a></div>
+    <div className="admin-import-note"><b>Bulk CSV format</b><p>Required columns: <code>title, category, excerpt, content</code>. Optional columns: <code>slug, image_query, hero_image, sources</code>. If <code>hero_image</code> is blank, TATTVA searches Wikimedia Commons using <code>image_query</code> (or the article title) and adds creator/licence attribution to the article sources. Separate multiple source URLs with a vertical bar (|). Wrap CSV fields containing commas or line breaks in double quotes. Every imported article starts as a draft.</p><a href="/tattva-articles-template.csv" download>Download CSV template</a></div>
   </main>
 }
