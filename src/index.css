@@ -1921,7 +1921,7 @@ body{background:#f4f8fc}
     bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
     width:max-content!important;max-width:calc(100vw - 24px)!important;
     min-height:0!important;height:auto!important;
-    padding:5px 8px!important;gap:7px!important;border-radius:16px!important;
+    padding:8px 12px!important;gap:9px!important;border-radius:16px!important;
   }
   .app .mobile-bottom-nav.is-hidden{
     transform:translate(-50%,calc(100% + 18px))!important;
