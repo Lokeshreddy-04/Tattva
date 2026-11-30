@@ -11,6 +11,7 @@ export type TattvaAIResponse = {
   action: TattvaAIAction
   result: string
   sources: TattvaAISource[]
+  followUps?: string[]
   status: 'draft_only' | 'completed'
   model: string
 }
