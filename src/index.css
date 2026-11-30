@@ -243,3 +243,16 @@ body{background:#f3f7fb}
   .mobile-toggle{display:none !important}
   .app{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 }
+
+
+/* Admin article row — direct publish action */
+.admin-row-actions .admin-publish-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 12px;border:1px solid var(--green);border-radius:8px;
+  background:var(--green);color:#fff;font:600 10px 'DM Sans',sans-serif;
+  cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.admin-row-actions .admin-publish-btn:hover:not(:disabled){filter:brightness(.94);transform:translateY(-1px)}
+.admin-row-actions .admin-publish-btn:disabled{opacity:.55;cursor:wait}
+.admin-row-actions button{border-radius:8px}
+@media(max-width:620px){.admin-row-actions{align-items:center;flex-wrap:wrap}.admin-row-actions .admin-publish-btn{padding:9px 10px}}
