@@ -82,6 +82,7 @@ function App() {
   const [dark,setDark] = useState(false)
   const [selectedStory,setSelectedStory] = useState<Story | null>(null)
   const [readingProgress,setReadingProgress] = useState(0)
+  const [hasScrolledArticle,setHasScrolledArticle] = useState(false)
   const [readingHistory,setReadingHistory] = useState<ReadingRecord[]>(loadReadingHistory)
   const [session,setSession] = useState<Session | null>(null)
   const [authOpen,setAuthOpen] = useState(false)
@@ -209,7 +210,7 @@ function App() {
   }
   const openArticle=async(story:Story)=>{
     const previous=readingHistory.find(item=>String(item.story.id)===String(story.id))
-    setSelectedStory(story);setSelectedArticle(null);setReadingProgress(previous?.progress||0);window.scrollTo({top:0,behavior:'smooth'})
+    setSelectedStory(story);setSelectedArticle(null);setReadingProgress(previous?.progress||0);setHasScrolledArticle(false);window.scrollTo({top:0,behavior:'smooth'})
     setReadingHistory(current=>{
       const next=[{story,progress:previous?.progress||0,lastReadAt:Date.now()},...current.filter(item=>String(item.story.id)!==String(story.id))].slice(0,20)
       try{localStorage.setItem(READING_HISTORY_KEY,JSON.stringify(next))}catch(error){console.warn('TATTVA reading history could not be saved:',error)}
@@ -238,13 +239,14 @@ function App() {
       }
     }
   }
-  const closeArticle=()=>{setSelectedStory(null);setSelectedArticle(null);window.scrollTo({top:0,behavior:'smooth'})}
+  const closeArticle=()=>{setSelectedStory(null);setSelectedArticle(null);setHasScrolledArticle(false);window.scrollTo({top:0,behavior:'smooth'})}
   useEffect(()=>{
     if(!selectedStory)return
     const update=()=>{
       const max=document.documentElement.scrollHeight-window.innerHeight
       const nextProgress=max>0?Math.min(100,Math.round(window.scrollY/max*100)):100
       setReadingProgress(current=>current===nextProgress?current:nextProgress)
+      setHasScrolledArticle(current=>current===(window.scrollY>180)?current:window.scrollY>180)
       setReadingHistory(current=>{
         const existing=current.find(item=>String(item.story.id)===String(selectedStory.id))
         if(!existing||existing.progress===nextProgress)return current
@@ -284,7 +286,7 @@ function App() {
     {showSplash&&<div className="tattva-splash" role="status" aria-label="TATTVA is loading"><div className="tattva-splash-content"><img className="tattva-splash-logo" src="/tattva-icon.svg" alt=""/><span className="tattva-splash-name">TATTVA</span><span className="tattva-splash-tagline">Beyond What You Know.</span><span className="tattva-splash-line"/></div></div>}
     <header className="topbar"><a className="brand" href="#"><span className="brand-mark">t.</span><span>TATTVA</span></a><nav className={mobileMenu?'nav open':'nav'} aria-label="Main navigation"><button type="button" className={page==='home'?'nav-icon-link active':'nav-icon-link'} aria-label="Home" title="Home" onClick={()=>{setPage('home');setSelectedStory(null);setMobileMenu(false)}}><Home size={19}/></button><button type="button" className={page==='discover'?'nav-icon-link active':'nav-icon-link'} aria-label="Discover" title="Discover" onClick={()=>{setPage('discover');setSelectedStory(null);setMobileMenu(false)}}><Compass size={19}/></button><button type="button" className="nav-icon-link" aria-label="My Library" title="My Library" onClick={()=>{setMobileMenu(false);document.getElementById('library')?.scrollIntoView({behavior:'smooth'})}}><Bookmark size={19}/></button><button type="button" className="nav-icon-link" aria-label="About" title="About" onClick={()=>{setMobileMenu(false);document.getElementById('about')?.scrollIntoView({behavior:'smooth'})}}><Info size={19}/></button>{isAdmin&&<button type="button" className="nav-icon-link" aria-label="Admin" title="Admin" onClick={()=>{setMobileMenu(false);setAdminView(true);window.location.hash='admin'}}><ShieldCheck size={19}/></button>}</nav><div className="top-actions"><button className="icon-btn" aria-label="Toggle theme" onClick={()=>setDark(!dark)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>{!isInstalled&&<button className="install-app-btn" onClick={installTattva} aria-label="Install TATTVA app" title="Install TATTVA"><Download size={15}/><span>Install</span></button>}<button className="sign-in account-trigger" onClick={()=>setAuthOpen(true)}>{session?(String(session.user.user_metadata?.given_name||'').trim()||'My account'):'Sign in'} <UserRound size={15}/></button><button className="icon-btn mobile-toggle" aria-label="Toggle menu" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button></div></header>
     {adminView && isAdmin ? <AdminDashboard onBack={()=>{setAdminView(false);window.location.hash='today'}}/> : selectedStory ? <>
-      <div className="reading-progress-track"><div className="reading-progress-fill" style={{width:readingProgress+'%'}}/></div>
+      <div className="reading-progress-track"><div className="reading-progress-fill" style={{width:readingProgress+'%'}}/></div>{hasScrolledArticle&&storySections.length>0&&<nav className="mobile-article-subnav" aria-label="Article sections"><span>IN THIS STORY</span>{storySections.map((section,index)=><a key={section.heading} href={selectedStory.id===1?'#'+['article-city','article-plan','article-evidence','article-preservation'][index]:'#'+makeSectionId(section.heading)}>{section.heading}</a>)}</nav>}
       <main className="article-page">
         <button className="back-link" onClick={closeArticle}><ArrowRight size={15}/> Back to TATTVA</button>
         <div className="article-heading"><div className="story-meta">{selectedStory.category} <span>·</span> {readTimeLabel} <span>·</span> EDITORIAL EDITION</div><h1>{selectedStory.title}</h1><p className="article-deck">{selectedStory.excerpt}</p><div className="article-byline"><span className="byline-mark">t.</span><span><b>{selectedStory.authorName||'TATTVA Editorial'}</b><small>Research-led knowledge, thoughtfully told</small></span><span className="byline-spacer"/><button className={saved.includes(selectedStory.id)?'article-action active':'article-action'} onClick={()=>toggleSave(selectedStory.id)}><Bookmark size={16} fill={saved.includes(selectedStory.id)?'currentColor':'none'}/>{saved.includes(selectedStory.id)?'Saved':'Save'}</button><button className="article-action" onClick={shareArticle}><ArrowUpRight size={16}/>Share</button>{selectedStory.authorId&&<button className={followedEditors.includes(selectedStory.authorId)?'article-action active':'article-action'} onClick={async()=>{if(!session){setAuthOpen(true);return}if(!supabase)return;const exists=followedEditors.includes(selectedStory.authorId!);const result=exists?await supabase.from('editor_follows').delete().eq('follower_id',session.user.id).eq('editor_id',selectedStory.authorId):await supabase.from('editor_follows').insert({follower_id:session.user.id,editor_id:selectedStory.authorId});if(!result.error)setFollowedEditors(v=>exists?v.filter(id=>id!==selectedStory.authorId):[...v,selectedStory.authorId!])}}>{followedEditors.includes(selectedStory.authorId)?'Following':'Follow editor'}</button>}</div></div>
