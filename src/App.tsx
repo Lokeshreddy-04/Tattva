@@ -102,9 +102,14 @@ function App() {
     return()=>{window.removeEventListener('beforeinstallprompt',handleInstallPrompt);window.removeEventListener('appinstalled',handleInstalled)}
   },[])
   const installTattva=async()=>{
-    if(installPrompt){await installPrompt.prompt();const choice=await installPrompt.userChoice;if(choice.outcome==='accepted')setIsInstalled(true);setInstallPrompt(null);return}
-    const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)
-    window.alert(isIOS?'To install TATTVA: tap the Share button in Safari, then choose “Add to Home Screen”.':'To install TATTVA: open your browser menu and choose “Install app” or “Add to Home screen”.')
+    if(!installPrompt){
+      window.alert('TATTVA is preparing its one-tap install option. Please refresh this page once after the latest update has deployed, then tap Install app again.')
+      return
+    }
+    await installPrompt.prompt()
+    const choice=await installPrompt.userChoice
+    if(choice.outcome==='accepted')setIsInstalled(true)
+    setInstallPrompt(null)
   }
   useEffect(()=>{
     if(!supabase)return
