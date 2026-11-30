@@ -391,3 +391,50 @@ body{background:#f4f8fc}
  .continue-reading-copy>b{font-size:16px}
  .recent-reading-items{grid-template-columns:1fr}
 }
+
+
+/* Dark theme restoration: keep the light-blue palette in light mode,
+   and provide a complete midnight-blue palette when the app is dark. */
+.app.dark{
+  color-scheme:dark;
+  --bg:#111b26;
+  --paper:#192735;
+  --ink:#e8f0f6;
+  --muted:#a6b6c3;
+  --line:#304353;
+  --green:#9bbbd4;
+  --pale:#223748;
+  background:var(--bg);
+  color:var(--ink);
+}
+.app.dark body{background:var(--bg)}
+.app.dark .brand-mark,.app.dark .byline-mark{background:#29445a;color:#dcebf5}
+.app.dark .explore-panel{background:#1b3041;color:var(--ink)}
+.app.dark .explore-intro p{color:#b1c0cb}
+.app.dark .explore-chat{background:var(--paper);color:var(--ink);box-shadow:0 8px 30px #0004}
+.app.dark .chat-top,.app.dark .chat-input{border-color:var(--line);color:var(--muted)}
+.app.dark .chat-beta{background:#29445a;color:#c6dced}
+.app.dark .ai-icon,.app.dark .assistant-avatar{background:#29445a;color:#c6dced}
+.app.dark .assistant-message p{color:#d3dee7}
+.app.dark .suggestions button{background:#1d3040;border-color:var(--line);color:#c5d7e4}
+.app.dark .answer-message{background:#223748;color:#e2ebf2;border-color:var(--line)}
+.app.dark .answer-message p,.app.dark .answer-message .answer-prose{color:#e2ebf2}
+.app.dark .answer-message .source-disclaimer{border-color:var(--line);color:var(--muted)}
+.app.dark .user-message{background:#223748;border-color:var(--line);color:var(--ink)}
+.app.dark .image-label{background:#223748;color:#c6dced}
+.app.dark .reaction-btn.selected{background:#29445a;color:#c6dced;border-color:#52718a}
+.app.dark .nav-icon-link{color:#a6c4dc;border-color:#30495c}
+.app.dark .nav-icon-link:hover,.app.dark .nav-icon-link.active{color:#e0eef8;border-color:#668ba8;background:#29445a}
+.app.dark .install-app-btn{color:#c6dced;border-color:#40596d;background:#1d3040}
+.app.dark .install-app-btn:hover{background:#29445a;border-color:#668ba8}
+.app.dark .category.active,.app.dark .category:hover{background:#587f9d;border-color:#587f9d;color:#fff}
+.app.dark .primary-btn,.app.dark .floating-ai-trigger,.app.dark .chat-input button,.app.dark .floating-ai-input button{background:#668ba8;color:#fff}
+.app.dark .primary-btn:hover,.app.dark .floating-ai-trigger:hover{background:#789fbd}
+.app.dark .admin-row-actions .admin-publish-btn{background:#668ba8;border-color:#668ba8}
+.app.dark .admin-row-actions .admin-edition-btn.active{color:#c6dced;border-color:#668ba8;background:#29445a}
+.app.dark .article-takeaway,.app.dark .admin-stat.active{background:#223748}
+.app.dark .reading-progress-fill{background:#9bbbd4}
+.app.dark .continue-reading-card,.app.dark .recent-reading-item{background:var(--paper);color:var(--ink);border-color:var(--line)}
+.app.dark .topbar .nav,.app.dark .topbar .nav.open{background:var(--paper)}
+.app.dark .chat-input input,.app.dark .floating-ai-input input{color:var(--ink)}
+.app.dark input,.app.dark textarea,.app.dark select{color-scheme:dark}
