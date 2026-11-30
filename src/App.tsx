@@ -246,7 +246,7 @@ function App() {
       const max=document.documentElement.scrollHeight-window.innerHeight
       const nextProgress=max>0?Math.min(100,Math.round(window.scrollY/max*100)):100
       setReadingProgress(current=>current===nextProgress?current:nextProgress)
-      setHasScrolledArticle(current=>current===(window.scrollY>180)?current:window.scrollY>180)
+      setHasScrolledArticle(current=>current===(window.scrollY>90)?current:window.scrollY>90)
       setReadingHistory(current=>{
         const existing=current.find(item=>String(item.story.id)===String(selectedStory.id))
         if(!existing||existing.progress===nextProgress)return current
