@@ -722,3 +722,78 @@ body{background:#f4f8fc}
   .admin-page .admin-tools .outline-btn{margin:0}
   .admin-page .admin-row-actions>button{min-width:34px;min-height:34px}
 }
+
+
+/* TATTVA two-second launch splash */
+.tattva-splash{
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  background:linear-gradient(145deg,#f7f9fb 0%,#edf4f9 52%,#e4eef6 100%);
+  animation:tattva-splash-out .42s ease 1.58s both;
+}
+.tattva-splash-content{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  animation:tattva-splash-content-in .75s cubic-bezier(.2,.75,.25,1) both;
+}
+.tattva-splash-logo{
+  width:104px;
+  height:104px;
+  object-fit:contain;
+  filter:drop-shadow(0 12px 22px rgba(83,125,157,.13));
+  animation:tattva-logo-arrive .9s cubic-bezier(.16,1,.3,1) both;
+}
+.tattva-splash-name{
+  margin-top:21px;
+  color:#34536b;
+  font:700 19px 'DM Sans',sans-serif;
+  letter-spacing:7px;
+  padding-left:7px;
+  animation:tattva-wordmark-in .7s ease .22s both;
+}
+.tattva-splash-tagline{
+  margin-top:9px;
+  color:#71889a;
+  font:400 11px 'DM Sans',sans-serif;
+  letter-spacing:.35px;
+  animation:tattva-wordmark-in .7s ease .38s both;
+}
+.tattva-splash-line{
+  width:32px;
+  height:2px;
+  margin-top:25px;
+  border-radius:5px;
+  background:#86a9c5;
+  transform-origin:center;
+  animation:tattva-line-in .7s ease .45s both;
+}
+@keyframes tattva-logo-arrive{
+  from{opacity:0;transform:translateY(12px) scale(.78)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes tattva-wordmark-in{
+  from{opacity:0;transform:translateY(7px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes tattva-line-in{
+  from{opacity:0;transform:scaleX(.2)}
+  to{opacity:1;transform:scaleX(1)}
+}
+@keyframes tattva-splash-content-in{
+  from{opacity:0}
+  to{opacity:1}
+}
+@keyframes tattva-splash-out{
+  to{opacity:0;visibility:hidden;pointer-events:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .tattva-splash,.tattva-splash-content,.tattva-splash-logo,.tattva-splash-name,.tattva-splash-tagline,.tattva-splash-line{
+    animation:none;
+  }
+}
