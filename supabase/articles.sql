@@ -61,6 +61,10 @@ create table if not exists public.articles (
   published_at timestamptz
 );
 
+-- Keep the base schema compatible with the editorial UI and existing databases.
+alter table public.articles
+  add column if not exists author_name text not null default 'TATTVA Editorial';
+
 create index if not exists articles_status_published_idx
   on public.articles (status, published_at desc);
 create index if not exists articles_category_idx on public.articles (category);
