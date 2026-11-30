@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'tattva-pwa-v2';
+const CACHE_VERSION = 'tattva-pwa-v3';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 const APP_SHELL = ['/', '/manifest.webmanifest', '/tattva-icon.svg'];
