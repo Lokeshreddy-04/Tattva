@@ -206,7 +206,7 @@ function App() {
     void loadPublished()
   },[adminView])
   useEffect(()=>{
-    if(!supabase||!session?.user)return
+    if(!supabase||!session?.user){setFollowedEditors([]);setSaved([]);setLiked([]);return}
     supabase.from('editor_follows').select('editor_id').eq('follower_id',session.user.id).then(({data})=>setFollowedEditors((data||[]).map(row=>row.editor_id)))
     supabase.from('bookmarks').select('story_id').eq('user_id',session.user.id).then(({data,error})=>{
       if(!error&&data)setSaved(data.map(row=>/^\d+$/.test(row.story_id)?Number(row.story_id):row.story_id))
@@ -231,15 +231,22 @@ function App() {
   }
   const toggleLike=async(id:number|string)=>{
     if(!session){setAuthOpen(true);return}
-    if(!supabase)return
+    if(!supabase){window.alert('Likes are temporarily unavailable. Please refresh TATTVA and try again.');return}
     const story=allStories.find(item=>String(item.id)===String(id)) || (selectedStory&&String(selectedStory.id)===String(id)?selectedStory:null)
-    if(!story){window.alert('This article is not ready to like yet. Please refresh the page and try again.');return}
+    if(!story){window.alert('This article could not be found. Please refresh the page and try again.');return}
     const exists=liked.some(item=>String(item)===String(id))
     setLiked(current=>exists?current.filter(item=>String(item)!==String(id)):[...current,id])
-    const result=exists
-      ? await supabase.from('article_likes').delete().eq('user_id',session.user.id).eq('story_id',String(id))
-      : await supabase.from('article_likes').insert({user_id:session.user.id,story_id:String(id),article_title:story.title,article_category:story.category,article_excerpt:story.excerpt,article_image:story.image})
-    if(result.error){setLiked(current=>exists?[...current,id]:current.filter(item=>String(item)!==String(id)));window.alert(`Could not ${exists?'remove':'add'} like: ${result.error.message}`)}
+    try{
+      const result=exists
+        ? await supabase.from('article_likes').delete().eq('user_id',session.user.id).eq('story_id',String(id))
+        : await supabase.from('article_likes').insert({user_id:session.user.id,story_id:String(id),article_title:story.title,article_category:story.category,article_excerpt:story.excerpt,article_image:story.image})
+      if(result.error)throw result.error
+    }catch(error){
+      setLiked(current=>exists?[...current,id]:current.filter(item=>String(item)!==String(id)))
+      const message=error instanceof Error?error.message:String(error)
+      console.error('TATTVA like operation failed:',error)
+      window.alert(`Could not ${exists?'remove':'add'} like: ${message}`)
+    }
   }
   const openArticle=async(story:Story,restorePosition?:number)=>{
     const previous=readingHistory.find(item=>String(item.story.id)===String(story.id))
