@@ -222,6 +222,7 @@ Deno.serve(async (request) => {
 
   try {
     let prompt = "";
+    let readerSources: { title: string; url: string }[] = [];
     if (action === "discover_topics") {
       const category = typeof input.category === "string" ? input.category.slice(0, 100) : "general knowledge, culture, science, society and ideas";
       prompt = `You are TATTVA's editorial topic researcher. Suggest 8 timely, thoughtful article ideas for a curious general audience. Editorial focus: ${category}. Use current web research only if live search is enabled; otherwise do not claim that ideas are trending or current, and do not invent source URLs. Avoid clickbait, unsupported claims, duplicates and topics that are only transient gossip. Return a numbered list. For each idea include: proposed headline, 1-2 sentence angle, why it matters now, and 2-4 source URLs from the research. Clearly distinguish verified facts from interpretation. Do not invent sources.`;
@@ -234,15 +235,13 @@ Deno.serve(async (request) => {
         ? input.history.slice(-8).map((item: any) => `${item.role === "assistant" ? "TATTVA" : "READER"}: ${String(item.content).slice(0, 1200)}`).join("\n")
         : "";
       const retrieved = await retrievePublishedContext(supabase, input.question);
+      readerSources = retrieved.sources;
       prompt = `You are TATTVA's reader knowledge assistant. Answer the reader's latest question accurately and clearly: "${input.question}". Treat the recent conversation as context for follow-up questions, resolving pronouns and references from it. Recent conversation:\n${history || "This is the first question."}\nTATTVA published-article research context (retrieved server-side from published TATTVA articles only): ${retrieved.context || "No matching published TATTVA article was found for this question."}. Use this material where relevant, but do not treat it as unquestionable. If no matching article exists, answer from reliable established knowledge, make clear when the answer is general knowledge rather than sourced from TATTVA, and do not invent citations. Use current web research for factual or time-sensitive claims only if Google Search grounding is enabled; otherwise do not imply that you checked current sources. Write a useful, readable answer with a short heading when helpful, short paragraphs, and bullets for steps or lists. Explain unfamiliar terms and give a simple example when useful. Separate established facts from uncertainty. Never invent references or URLs. End with a heading exactly "EXPLORE NEXT" and 2-3 concise, relevant follow-up questions, each on its own line beginning with "-".`;
     }
 
     const result = await callGemini(prompt, geminiKey, model);
     const readerAnswer = action === "answer_reader" ? splitFollowUps(result.text) : null;
-    const retrievedSources = action === "answer_reader"
-      ? (await retrievePublishedContext(supabase, input.question)).sources
-      : [];
-    const sources = [...new Map([...result.sources, ...retrievedSources].map((source) => [source.url, source])).values()];
+    const sources = [...new Map([...result.sources, ...readerSources].map((source) => [source.url, source])).values()];
     return json({
       action,
       result: readerAnswer?.answer ?? result.text,
