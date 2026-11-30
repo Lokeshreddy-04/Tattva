@@ -105,7 +105,7 @@ function App() {
     if(!supabase)return
     const client = supabase
     const loadPublished = async () => {
-      const {data,error} = await client.from('articles').select('slug,title,category,excerpt,hero_image,author_id,author_name').eq('status','published').order('published_at',{ascending:false})
+      const {data,error} = await client.from('articles').select('slug,title,category,excerpt,hero_image,author_id,author_name,edition_slot').eq('status','published').order('published_at',{ascending:false})
       if(error){console.error('TATTVA published articles:',error.message);return}
       setPublishedArticles((data||[]).map(a=>({id:a.slug,category:a.category.toUpperCase(),title:a.title,excerpt:a.excerpt,time:'5 min read',image:a.hero_image?.trim()||categoryImage(a.category),tag:a.slug,authorId:a.author_id,authorName:a.author_name||'TATTVA Editorial',editionSlot:a.edition_slot||null})))
     }
