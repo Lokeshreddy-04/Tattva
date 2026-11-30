@@ -60,6 +60,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
+  const [selectedSlugs, setSelectedSlugs] = useState<string[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
   const load = async () => {
     if (!supabase) return
@@ -72,6 +73,9 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
   useEffect(() => { void load() }, [])
   const counts = useMemo(() => ({ all: articles.length, draft: articles.filter(a => a.status === 'draft').length, review: articles.filter(a => a.status === 'review').length, published: articles.filter(a => a.status === 'published').length }), [articles])
   const visible = filter === 'all' ? articles : articles.filter(a => a.status === filter)
+  const allVisibleSelected = visible.length > 0 && visible.every(article => selectedSlugs.includes(article.slug))
+  const toggleSelected = (slug: string, checked: boolean) => setSelectedSlugs(current => checked ? [...new Set([...current, slug])] : current.filter(item => item !== slug))
+  const toggleSelectAll = (checked: boolean) => setSelectedSlugs(current => checked ? [...new Set([...current, ...visible.map(article => article.slug)])] : current.filter(slug => !visible.some(article => article.slug === slug)))
   const startNew = () => { setDraft(emptyDraft); setOriginalSlug(null); setEditing(true); setMessage(''); setError('') }
   const edit = (article: Article) => { setDraft({ slug: article.slug, title: article.title, author_name: article.author_name || 'TATTVA Editorial', category: article.category, excerpt: article.excerpt, hero_image: article.hero_image || '', content: article.content, sources: article.sources || [], status: article.status }); setOriginalSlug(article.slug); setEditing(true); setMessage(''); setError('') }
   const uploadHeroImage = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -129,6 +133,18 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
     const { error: deleteError } = await supabase.from('articles').delete().eq('slug', slug)
     if (deleteError) setError(deleteError.message); else { setMessage('Article deleted.'); await load() }
   }
+  const deleteSelected = async () => {
+    if (!supabase || selectedSlugs.length === 0) return
+    const count = selectedSlugs.length
+    if (!window.confirm(`Delete ${count} selected article${count === 1 ? '' : 's'} permanently? This cannot be undone.`)) return
+    setBusy(true); setError(''); setMessage('')
+    const { error: deleteError } = await supabase.from('articles').delete().in('slug', selectedSlugs)
+    setBusy(false)
+    if (deleteError) { setError('Could not delete selected articles: ' + deleteError.message); return }
+    setSelectedSlugs([])
+    setMessage(`${count} article${count === 1 ? '' : 's'} deleted.`)
+    await load()
+  }
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]; if (!file || !supabase) return
     setBusy(true); setError(''); setMessage('Reading CSV…')
@@ -154,7 +170,7 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
     <div className="admin-top"><button className="back-link" onClick={onBack}><ArrowLeft size={15}/> Back to TATTVA</button><span className="section-kicker">TATTVA EDITORIAL WORKSPACE</span></div>
     <div className="admin-heading"><div><span className="section-kicker">CONTENT MANAGEMENT</span><h1>Article library.</h1><p>Write, review and publish knowledge worth sharing.</p></div><button className="primary-btn" onClick={startNew}><Plus size={16}/> New article</button></div>
     <AdminAIStudio onDraftReady={generated => { setOriginalSlug(null); setDraft({ slug: '', title: generated.title, author_name: 'TATTVA Editorial', category: generated.category, excerpt: generated.excerpt, hero_image: '', content: generated.content, sources: generated.sources, status: 'draft' }); setEditing(true); setMessage('AI draft loaded into the editor. Verify every claim and source before saving.'); setError('') }} />
-    <div className="admin-stats">{(['all','draft','review','published'] as const).map(key=><button key={key} className={filter===key?'admin-stat active':'admin-stat'} onClick={()=>setFilter(key)}><b>{counts[key]}</b><span>{key==='all'?'All articles':key}</span></button>)}</div>
+    <div className="admin-stats">{(['all','draft','review','published'] as const).map(key=><button key={key} className={filter===key?'admin-stat active':'admin-stat'} onClick={()=>{setFilter(key);setSelectedSlugs([])}}><b>{counts[key]}</b><span>{key==='all'?'All articles':key}</span></button>)}</div>
     {message && <p className="admin-message">{message}</p>}{error && <p className="auth-error">{error}</p>}
     {editing && <form className="admin-editor" onSubmit={save}>
       <div className="admin-editor-heading"><h2>{originalSlug ? 'Edit article' : 'Create an article'}</h2><button type="button" className="admin-text-button" onClick={()=>setEditing(false)}>Cancel</button></div>
@@ -169,10 +185,10 @@ export default function AdminDashboard({ onBack }: { onBack: () => void }) {
       <label>Source URLs (one per line)<textarea rows={3} value={draft.sources.map(s=>s.url).join('\n')} onChange={e=>setDraft(v=>({...v,sources:e.target.value.split('\n').map(url=>url.trim()).filter(Boolean).map(url=>({label:url,url}))}))} placeholder="https://reliable-source.example/article"/></label>
       <div className="admin-form-grid"><label>Publishing status<select value={draft.status} onChange={e=>setDraft(v=>({...v,status:e.target.value as ArticleStatus}))}><option value="draft">Draft</option><option value="review">Ready for review</option><option value="published">Published</option></select></label><div className="admin-form-actions"><button className="primary-btn" disabled={busy}><Save size={15}/>{busy?'Saving…':'Save article'}</button></div></div>
     </form>}
-    <section className="admin-list-section"><div className="admin-list-heading"><div><span className="section-kicker">YOUR CONTENT</span><h2>{filter==='all'?'All articles':filter+' articles'}</h2></div><div className="admin-tools"><input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={importFile}/><button className="outline-btn" onClick={()=>fileRef.current?.click()} disabled={busy}><FileUp size={15}/> Bulk import CSV</button><button className="admin-refresh" onClick={()=>void load()} disabled={busy} aria-label="Refresh articles"><RefreshCw size={16}/></button></div></div>
+    <section className="admin-list-section"><div className="admin-list-heading"><div><span className="section-kicker">YOUR CONTENT</span><h2>{filter==='all'?'All articles':filter+' articles'}</h2></div><div className="admin-tools"><label className="admin-select-all"><input type="checkbox" checked={allVisibleSelected} onChange={e=>toggleSelectAll(e.target.checked)} disabled={busy || visible.length===0}/> <span>Select all</span></label>{selectedSlugs.length>0 && <button className="admin-delete-selected" onClick={()=>void deleteSelected()} disabled={busy}><Trash2 size={14}/> Delete selected ({selectedSlugs.length})</button>}<input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={importFile}/><button className="outline-btn" onClick={()=>fileRef.current?.click()} disabled={busy}><FileUp size={15}/> Bulk import CSV</button><button className="admin-refresh" onClick={()=>void load()} disabled={busy} aria-label="Refresh articles"><RefreshCw size={16}/></button></div></div>
       {busy && <p className="admin-muted">Working…</p>}
       {!busy && visible.length===0 && <div className="admin-empty"><p>No articles here yet.</p><button className="mini-link" onClick={startNew}>Create your first article <Plus size={14}/></button></div>}
-      <div className="admin-article-list">{visible.map(article=><article className="admin-article-row" key={article.slug}><div className="admin-article-copy"><span className="story-meta">{article.category} · {article.status.toUpperCase()}</span><h3>{article.title}</h3><p>{article.excerpt}</p></div><div className="admin-row-actions"><button onClick={()=>edit(article)} aria-label={'Edit '+article.title} title="Edit article"><Pencil size={16}/></button>{article.status !== 'published' && <button className="admin-publish-btn" onClick={()=>void publish(article)} disabled={busy} aria-label={'Publish '+article.title} title="Publish article"><Send size={14}/><span>Publish</span></button>}<button onClick={()=>void remove(article.slug)} aria-label={'Delete '+article.title} title="Delete article"><Trash2 size={16}/></button></div></article>)}</div>
+      <div className="admin-article-list">{visible.map(article=><article className="admin-article-row" key={article.slug}><label className="admin-select-checkbox"><input type="checkbox" checked={selectedSlugs.includes(article.slug)} onChange={e=>toggleSelected(article.slug,e.target.checked)} aria-label={'Select '+article.title} disabled={busy}/></label><div className="admin-article-copy"><span className="story-meta">{article.category} · {article.status.toUpperCase()}</span><h3>{article.title}</h3><p>{article.excerpt}</p></div><div className="admin-row-actions"><button onClick={()=>edit(article)} aria-label={'Edit '+article.title} title="Edit article"><Pencil size={16}/></button>{article.status !== 'published' && <button className="admin-publish-btn" onClick={()=>void publish(article)} disabled={busy} aria-label={'Publish '+article.title} title="Publish article"><Send size={14}/><span>Publish</span></button>}<button onClick={()=>void remove(article.slug)} aria-label={'Delete '+article.title} title="Delete article"><Trash2 size={16}/></button></div></article>)}</div>
     </section>
     <div className="admin-import-note"><b>Bulk CSV format</b><p>Required columns: <code>title, category, excerpt, content</code>. Optional columns: <code>slug, hero_image, sources</code>. Add a direct image URL in <code>hero_image</code> to display a cover image; leave it blank to use TATTVA’s category image. Separate multiple source URLs with a vertical bar (|). Wrap CSV fields containing commas or line breaks in double quotes. Every imported article starts as a draft.</p><a href="/tattva-articles-template.csv" download>Download CSV template</a></div>
   </main>
