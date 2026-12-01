@@ -404,7 +404,7 @@ function App() {
       {!isAdmin&&<button type="button" className="nav-icon-link" aria-label="About" title="About" onClick={()=>{window.scrollTo({top:document.getElementById('about')?.offsetTop||document.body.scrollHeight,behavior:'smooth'})}}><Info size={19}/></button>}
       {isAdmin&&<button type="button" className={adminView?'nav-icon-link active':'nav-icon-link'} aria-label="Admin" onClick={()=>{setAdminView(true);window.location.hash='admin';window.scrollTo({top:0,behavior:'smooth'})}}><ShieldCheck size={19}/></button>}
     </nav>}
-    {adminView && isAdmin ? <AdminDashboard onBack={()=>{setAdminView(false);window.location.hash='today'}}/> : selectedStory ? <>
+    {adminView && isAdmin ? <AdminDashboard/> : selectedStory ? <>
       <div className="reading-progress-track"><div className="reading-progress-fill" style={{width:readingProgress+'%'}}/></div>{hasScrolledArticle&&storySections.length>0&&<nav className="mobile-article-subnav" aria-label="Article sections"><span>IN THIS STORY</span>{storySections.map((section,index)=><a key={section.heading} href={selectedStory.id===1?'#'+['article-city','article-plan','article-evidence','article-preservation'][index]:'#'+makeSectionId(section.heading)}>{section.heading}</a>)}</nav>}
       <main className="article-page">
         <button className="back-link" onClick={closeArticle}><ArrowRight size={15}/> Back to TATTVA</button>
