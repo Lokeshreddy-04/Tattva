@@ -47,7 +47,7 @@ export default function ScrollFeed({articles,session,isAdmin,onOpenArticle}:Prop
   useEffect(()=>{void load()},[load])
 
   const items=useMemo<FeedItem[]>(()=>{
-    const editorial=articles.map(article=>({key:'article:'+String(article.id),title:article.title,category:article.category,text:article.excerpt,image:article.image,author:article.authorName||'TATTVA Editorial',article}))
+    const editorial=articles.map(article=>({key:'article:'+String(article.id),title:article.title,category:article.category,text:article.excerpt,image:article.image,author:article.authorName||'TATTVA Editorial',date:'',article}))
     const community=facts.filter(f=>f.status==='published'||(isAdmin&&f.status==='pending')).map(f=>({key:'fact:'+f.id,title:f.title,category:'COMMUNITY FACT',text:f.body,image:f.image_url||'',author:f.author_name||'TATTVA reader',fact:f,date:f.created_at}))
     return [...community,...editorial].sort((a,b)=>(b.date||'').localeCompare(a.date||''))
   },[articles,facts,isAdmin])
