@@ -12,6 +12,21 @@ export type FeedItem = { key:string; title:string; category:string; text:string;
 
 const authorLabel=(session:Session|null)=>String(session?.user.user_metadata?.given_name||session?.user.user_metadata?.name||session?.user.email?.split('@')[0]||'TATTVA reader').slice(0,60)
 
+let lastFeedFirstKey:string|null=null
+const shuffleFeedItems=(items:FeedItem[])=>{
+  const shuffled=[...items]
+  for(let i=shuffled.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1))
+    ;[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]
+  }
+  if(shuffled.length>1&&shuffled[0].key===lastFeedFirstKey){
+    const nextIndex=1+Math.floor(Math.random()*(shuffled.length-1))
+    ;[shuffled[0],shuffled[nextIndex]]=[shuffled[nextIndex],shuffled[0]]
+  }
+  if(shuffled.length>0)lastFeedFirstKey=shuffled[0].key
+  return shuffled
+}
+
 export const starterFacts:FeedItem[]=[
   {key:'tattva-fact-venus-day',title:'A day on Venus lasts longer than its year',category:'SPACE & PLANETS',text:'Venus takes about 243 Earth days to complete one rotation on its axis, but only about 225 Earth days to orbit the Sun. Its slow spin means a single rotation takes longer than a Venusian year.',image:'https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=1200&q=85',author:'TATTVA Editorial'},
   {key:'tattva-fact-octopus-hearts',title:'An octopus has three hearts',category:'LIVING WORLD',text:'Two hearts pump blood through the gills, while a third sends it around the rest of the body. Its blood is blue because it uses a copper-containing protein called haemocyanin to carry oxygen.',image:'https://images.unsplash.com/photo-1545670723-196ed0954986?auto=format&fit=crop&w=1200&q=85',author:'TATTVA Editorial'},
@@ -166,12 +181,11 @@ export default function ScrollFeed({session,isAdmin,onExit,initialFactKey}:Props
     if(!likeResult.error)setLikes(likeResult.data||[])
     if(!commentResult.error)setComments((commentResult.data||[]) as Comment[])
     setLoading(false)
-  },[])
-  useEffect(()=>{void load()},[load])
+  },[])  useEffect(()=>{void load()},[load])
 
   const items=useMemo<FeedItem[]>(()=>{
     const community=facts.filter(f=>f.status==='published'||(isAdmin&&f.status==='pending')).map(f=>({key:'fact:'+f.id,title:f.title,category:'COMMUNITY FACT',text:f.body,image:f.image_url||'',author:f.author_name||'TATTVA reader',fact:f,date:f.created_at}))
-    return [...community,...starterFacts].sort((a,b)=>(b.date||'').localeCompare(a.date||''))
+    return shuffleFeedItems([...community,...starterFacts])
   },[facts,isAdmin])
   const visibleItems=useMemo(()=>pendingOnly?items.filter(item=>item.fact?.status==='pending'):items.filter(item=>!item.fact||item.fact.status==='published'),[items,pendingOnly])
 
