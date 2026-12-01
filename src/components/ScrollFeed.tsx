@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import { ArrowLeft, Check, Heart, ImagePlus, MessageCircle, Send, Share2, Sparkles, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import './ScrollFeed.css'
+import { extraStarterFacts } from '../data/scrollFactsBatch'
 
 type Fact = { id:string; user_id:string; title:string; body:string; image_url:string|null; author_name:string; status:'pending'|'published'|'rejected'; created_at:string }
 type Comment = { id:string; story_key:string; user_id:string; author_name:string; body:string; created_at:string }
@@ -186,7 +187,7 @@ export default function ScrollFeed({session,isAdmin,onExit,initialFactKey}:Props
 
   const items=useMemo<FeedItem[]>(()=>{
     const community=facts.filter(f=>f.status==='published'||(isAdmin&&f.status==='pending')).map(f=>({key:'fact:'+f.id,title:f.title,category:'COMMUNITY FACT',text:f.body,image:f.image_url||'',author:f.author_name||'TATTVA reader',fact:f,date:f.created_at}))
-    return shuffleFeedItems([...community,...starterFacts])
+    return shuffleFeedItems([...community,...starterFacts,...extraStarterFacts])
   },[facts,isAdmin])
   const visibleItems=useMemo(()=>pendingOnly?items.filter(item=>item.fact?.status==='pending'):items.filter(item=>!item.fact||item.fact.status==='published'),[items,pendingOnly])
 
