@@ -52,7 +52,7 @@ function parseCsv(text: string): Record<string, string>[] {
   return rows.slice(1).map(values => Object.fromEntries(headers.map((header, index) => [header, (values[index] || '').trim()])))
 }
 
-export default function AdminDashboard({ onBack }: { onBack: () => void }) {
+export default function AdminDashboard() {
   const [articles, setArticles] = useState<Article[]>([])
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [editing, setEditing] = useState(false)
