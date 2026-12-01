@@ -13,6 +13,16 @@ type FeedItem = { key:string; title:string; category:string; text:string; image:
 
 const authorLabel=(session:Session|null)=>String(session?.user.user_metadata?.given_name||session?.user.user_metadata?.name||session?.user.email?.split('@')[0]||'TATTVA reader').slice(0,60)
 
+const starterFacts:FeedItem[]=[
+  {key:'tattva-fact-venus-day',title:'A day on Venus lasts longer than its year',category:'SPACE & PLANETS',text:'Venus takes about 243 Earth days to complete one rotation on its axis, but only about 225 Earth days to orbit the Sun. Its slow spin means a single rotation takes longer than a Venusian year.',image:'https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=1200&q=85',author:'TATTVA Editorial'},
+  {key:'tattva-fact-octopus-hearts',title:'An octopus has three hearts',category:'LIVING WORLD',text:'Two hearts pump blood through the gills, while a third sends it around the rest of the body. Its blood is blue because it uses a copper-containing protein called haemocyanin to carry oxygen.',image:'https://images.unsplash.com/photo-1545670723-196ed0954986?auto=format&fit=crop&w=1200&q=85',author:'TATTVA Editorial'},
+  {key:'tattva-fact-lightning',title:'Lightning is hotter than the Sun’s surface',category:'EARTH & SCIENCE',text:'The air in a lightning channel can briefly reach around 30,000°C—roughly five times the temperature of the Sun’s visible surface. That extreme heating makes the surrounding air expand explosively, creating thunder.',image:'https://images.unsplash.com/photo-1605727216801-e27ce1d0cc28?auto=format&fit=crop&w=1200&q=85',author:'TATTVA Editorial'},
+  {key:'tattva-fact-sharks-trees',title:'Sharks are older than trees',category:'NATURAL HISTORY',text:'Shark ancestors were swimming in Earth’s oceans more than 400 million years ago. The earliest widely recognised trees appeared later, around 385 million years ago. Both lineages have changed enormously since then.',image:'https://images.unsplash.com/photo-1560275619-4662e36fa65c?auto=format&fit=crop&w=1200&q=85',author:'TATTVA Editorial'},
+  {key:'tattva-fact-banana-berry',title:'Botanically, a banana is a berry',category:'BIOLOGY & FOOD',text:'In botanical terms, berries develop from a single flower’s ovary and usually contain seeds inside their fleshy fruit. Bananas fit that definition, while strawberries do not: their tiny surface “seeds” are actually individual fruits.',image:'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=1200&q=85',author:'TATTVA Editorial'},
+  {key:'tattva-fact-water-triple-point',title:'Water can exist as solid, liquid and gas at once',category:'PHYSICS',text:'At water’s triple point—about 0.01°C and 611.657 pascals—ice, liquid water and water vapour can coexist in equilibrium. It is a precise physical condition, not something that happens in an ordinary kitchen.',image:'https://images.unsplash.com/photo-1530053969600-caed2596d242?auto=format&fit=crop&w=1200&q=85',author:'TATTVA Editorial'},
+  {key:'tattva-fact-eiffel-expansion',title:'The Eiffel Tower changes height with the seasons',category:'ENGINEERING & DESIGN',text:'Iron expands when heated and contracts when cooled. In hot weather, thermal expansion can make the Eiffel Tower around 10 to 15 centimetres taller; the effect reverses as temperatures fall.',image:'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=85',author:'TATTVA Editorial'}
+]
+
 export default function ScrollFeed({articles,session,isAdmin,onOpenArticle,onExit}:Props){
   const [facts,setFacts]=useState<Fact[]>([])
   const [likes,setLikes]=useState<{story_key:string;user_id:string}[]>([])
@@ -49,7 +59,7 @@ export default function ScrollFeed({articles,session,isAdmin,onOpenArticle,onExi
   const items=useMemo<FeedItem[]>(()=>{
     const editorial=articles.map(article=>({key:'article:'+String(article.id),title:article.title,category:article.category,text:article.excerpt,image:article.image,author:article.authorName||'TATTVA Editorial',date:'',article}))
     const community=facts.filter(f=>f.status==='published'||(isAdmin&&f.status==='pending')).map(f=>({key:'fact:'+f.id,title:f.title,category:'COMMUNITY FACT',text:f.body,image:f.image_url||'',author:f.author_name||'TATTVA reader',fact:f,date:f.created_at}))
-    return [...community,...editorial].sort((a,b)=>(b.date||'').localeCompare(a.date||''))
+    return [...community,...starterFacts,...editorial].sort((a,b)=>(b.date||'').localeCompare(a.date||''))
   },[articles,facts,isAdmin])
   const visibleItems=useMemo(()=>pendingOnly?items.filter(item=>item.fact?.status==='pending'):items.filter(item=>!item.fact||item.fact.status==='published'),[items,pendingOnly])
   const myLikes=new Set(likes.filter(l=>l.user_id===session?.user.id).map(l=>l.story_key))
