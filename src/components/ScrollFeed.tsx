@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { ArrowUpRight, Check, Heart, ImagePlus, MessageCircle, Send, Share2, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, Heart, ImagePlus, MessageCircle, Send, Share2, Sparkles, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import './ScrollFeed.css'
 
 type Story = { id:number|string; category:string; title:string; excerpt:string; time:string; image:string; tag?:string; authorId?:string|null; authorName?:string }
 type Fact = { id:string; user_id:string; title:string; body:string; image_url:string|null; author_name:string; status:'pending'|'published'|'rejected'; created_at:string }
 type Comment = { id:string; story_key:string; user_id:string; author_name:string; body:string; created_at:string }
-type Props = { articles:Story[]; session:Session|null; isAdmin:boolean; onOpenArticle:(story:Story)=>void }
+type Props = { articles:Story[]; session:Session|null; isAdmin:boolean; onOpenArticle:(story:Story)=>void; onExit:()=>void }
 type FeedItem = { key:string; title:string; category:string; text:string; image:string; author:string; article?:Story; fact?:Fact; date?:string }
 
 const authorLabel=(session:Session|null)=>String(session?.user.user_metadata?.given_name||session?.user.user_metadata?.name||session?.user.email?.split('@')[0]||'TATTVA reader').slice(0,60)
 
-export default function ScrollFeed({articles,session,isAdmin,onOpenArticle}:Props){
+export default function ScrollFeed({articles,session,isAdmin,onOpenArticle,onExit}:Props){
   const [facts,setFacts]=useState<Fact[]>([])
   const [likes,setLikes]=useState<{story_key:string;user_id:string}[]>([])
   const [comments,setComments]=useState<Comment[]>([])
@@ -114,7 +114,7 @@ export default function ScrollFeed({articles,session,isAdmin,onOpenArticle}:Prop
   }
 
   return <section className="scroll-page">
-    <header className="scroll-heading"><div><span className="section-kicker">TATTVA · THE DAILY CURIOSITY FEED</span><h1>Scroll.</h1><p>Small discoveries. Big ideas. One thoughtful moment at a time.</p></div><button className="scroll-compose-trigger" onClick={()=>setComposerOpen(v=>!v)}><Sparkles size={16}/> Share a fact</button></header>
+    <header className="scroll-heading"><button type="button" className="scroll-exit" onClick={onExit} aria-label="Exit Scroll"><ArrowLeft size={18}/><span>Back</span></button><div className="scroll-heading-title"><span className="section-kicker">TATTVA · THE DAILY CURIOSITY FEED</span><h1>Scroll.</h1><p>Small discoveries. Big ideas. One thoughtful moment at a time.</p></div><button className="scroll-compose-trigger" onClick={()=>setComposerOpen(v=>!v)}><Sparkles size={16}/> Share a fact</button></header>
     {isAdmin&&<div className="scroll-admin-tools"><button className={!pendingOnly?'selected':''} onClick={()=>setPendingOnly(false)}>Published feed</button><button className={pendingOnly?'selected':''} onClick={()=>setPendingOnly(true)}>Pending review ({facts.filter(f=>f.status==='pending').length})</button></div>}
     {notice&&<p className="scroll-notice">{notice}</p>}{error&&<p className="scroll-error">{error}</p>}
     {composerOpen&&<form className="scroll-composer" onSubmit={submitFact}><div className="scroll-composer-head"><div><span className="section-kicker">COMMUNITY CONTRIBUTION</span><h2>Share something worth knowing.</h2></div><button type="button" aria-label="Close" onClick={()=>setComposerOpen(false)}><X size={18}/></button></div><label>Fact title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="A clear, curious headline" required/></label><label>Short explanation<textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={1200} rows={4} placeholder="Explain the fact in a few sentences…" required/></label><label className="scroll-upload"><ImagePlus size={17}/><span>{image?image.name:'Add an image (optional, up to 5 MB)'}</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e:ChangeEvent<HTMLInputElement>)=>setImage(e.target.files?.[0]||null)}/></label><div className="scroll-composer-foot"><small>Every contribution is reviewed by the TATTVA editorial team before publication.</small><button className="primary-btn" disabled={busy}>{busy?'Submitting…':'Submit for review'} <Send size={14}/></button></div></form>}
