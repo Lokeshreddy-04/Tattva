@@ -284,3 +284,28 @@
   .scroll-card h2{font-size:22px}
   .scroll-card-content>p{-webkit-line-clamp:4}
 }
+
+
+/* Refined immersive mobile image-to-copy transition: no exposed blank band. */
+@media(max-width:620px){
+  .scroll-card-image{
+    height:72%;
+    object-position:center center;
+  }
+  .scroll-card:has(.scroll-card-image)::before{
+    inset:24% 0 0;
+    background:linear-gradient(
+      to bottom,
+      transparent 0%,
+      color-mix(in srgb,var(--paper) 8%,transparent) 25%,
+      color-mix(in srgb,var(--paper) 58%,transparent) 48%,
+      var(--paper) 76%,
+      var(--paper) 100%
+    );
+  }
+  .scroll-card-content{
+    background:transparent;
+    max-height:68%;
+    padding-top:22px;
+  }
+}
