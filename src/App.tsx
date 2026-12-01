@@ -232,16 +232,18 @@ function App() {
   },[session?.user.id,session?.user.user_metadata?.given_name])
   useEffect(()=>{
     if(!supabase||!session?.user){setLikedScrollFacts([]);return}
+    const client=supabase
+    const userId=session.user.id
     let cancelled=false
     const loadLikedScrollFacts=async()=>{
-      const {data:likeRows,error:likeError}=await supabase.from('scroll_likes').select('story_key').eq('user_id',session.user.id)
+      const {data:likeRows,error:likeError}=await client.from('scroll_likes').select('story_key').eq('user_id',userId)
       if(likeError||cancelled){if(likeError)console.warn('Could not load liked Scroll facts:',likeError.message);return}
       const keys=(likeRows||[]).map(row=>row.story_key as string)
       const editorial=starterFacts.filter(item=>keys.includes(item.key))
       const communityIds=keys.filter(key=>key.startsWith('fact:')).map(key=>key.slice(5))
       let community:FeedItem[]=[]
       if(communityIds.length){
-        const {data:posts,error:postsError}=await supabase.from('scroll_posts').select('id,title,body,image_url,author_name,created_at').in('id',communityIds).eq('status','published')
+        const {data:posts,error:postsError}=await client.from('scroll_posts').select('id,title,body,image_url,author_name,created_at').in('id',communityIds).eq('status','published')
         if(!postsError)community=(posts||[]).map(post=>({key:'fact:'+post.id,title:post.title,category:'COMMUNITY FACT',text:post.body,image:post.image_url||'',author:post.author_name||'TATTVA reader',date:post.created_at}))
       }
       if(!cancelled)setLikedScrollFacts([...editorial,...community])
