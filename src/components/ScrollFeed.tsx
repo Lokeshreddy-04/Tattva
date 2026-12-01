@@ -11,6 +11,16 @@ type Comment = { id:string; story_key:string; user_id:string; author_name:string
 type Props = { session:Session|null; isAdmin:boolean; onExit:()=>void; initialFactKey?:string|null }
 export type FeedItem = { key:string; title:string; category:string; text:string; image:string; author:string; fact?:Fact; date?:string }
 
+const fallbackFactImage=(item:FeedItem)=>{
+  const category=item.category.toLowerCase()
+  if(category.includes('history')||category.includes('heritage')||category.includes('architecture')||category.includes('art'))return 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=1200&q=85'
+  if(category.includes('space')||category.includes('astronomy')||category.includes('planet'))return 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1200&q=85'
+  if(category.includes('ocean')||category.includes('marine'))return 'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1200&q=85'
+  if(category.includes('geography')||category.includes('earth')||category.includes('climate')||category.includes('geology'))return 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=85'
+  if(category.includes('biology')||category.includes('wildlife')||category.includes('animal')||category.includes('plant')||category.includes('living'))return 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&w=1200&q=85'
+  return 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1200&q=85'
+}
+
 const authorLabel=(session:Session|null)=>String(session?.user.user_metadata?.given_name||session?.user.user_metadata?.name||session?.user.email?.split('@')[0]||'TATTVA reader').slice(0,60)
 
 let lastFeedFirstKey:string|null=null
@@ -261,7 +271,7 @@ export default function ScrollFeed({session,isAdmin,onExit,initialFactKey}:Props
     {notice&&<p className="scroll-notice">{notice}</p>}{error&&<p className="scroll-error">{error}</p>}
     {composerOpen&&<form className="scroll-composer" onSubmit={submitFact}><div className="scroll-composer-head"><div><span className="section-kicker">COMMUNITY CONTRIBUTION</span><h2>Share something worth knowing.</h2></div><button type="button" aria-label="Close" onClick={()=>setComposerOpen(false)}><X size={18}/></button></div><label>Fact title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="A clear, curious headline" required/></label><label>Short explanation<textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={1200} rows={4} placeholder="Explain the fact in a few sentences…" required/></label><label className="scroll-upload"><ImagePlus size={17}/><span>{image?image.name:'Add an image (optional, up to 5 MB)'}</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e:ChangeEvent<HTMLInputElement>)=>setImage(e.target.files?.[0]||null)}/></label><div className="scroll-composer-foot"><small>Every contribution is reviewed by the TATTVA editorial team before publication.</small><button className="primary-btn" disabled={busy}>{busy?'Submitting…':'Submit for review'} <Send size={14}/></button></div></form>}
     {loading?<div className="scroll-empty">Loading your feed…</div>:visibleItems.length===0?<div className="scroll-empty">{pendingOnly?'There are no facts waiting for review.':'No facts yet. Be the first to share something worth knowing.'}</div>:<div className="scroll-feed">{visibleItems.map(item=><article id={'scroll-card-'+item.key.replace(/[^a-z0-9_-]/gi,'-')} className="scroll-card" key={item.key}>
-      {item.image&&<img className="scroll-card-image" src={item.image} alt={item.title} loading="lazy"/>}
+      {item.image&&<img className="scroll-card-image" src={item.image} alt={item.title} loading="lazy" onError={event=>{const imageElement=event.currentTarget;imageElement.onerror=null;imageElement.src=fallbackFactImage(item)}}/>}
       <div className="scroll-card-content"><div className="scroll-card-meta"><span>{item.category}</span>{item.date&&<time>{new Date(item.date).toLocaleDateString()}</time>}</div><h2>{item.title}</h2><p>{item.text}</p><div className="scroll-card-byline">By {item.author}</div>
         
         <div className="scroll-card-actions"><button className={myLikes.has(item.key)?'liked':''} onClick={()=>void toggleLike(item.key)}><Heart size={17} fill={myLikes.has(item.key)?'currentColor':'none'}/> Like <span>{likeCount(item.key)}</span></button><button onClick={()=>setExpandedComments(current=>current.includes(item.key)?current.filter(k=>k!==item.key):[...current,item.key])}><MessageCircle size={17}/> Comment <span>{storyComments(item.key).length}</span></button><button onClick={()=>void share(item)}><Share2 size={17}/> Share</button></div>
