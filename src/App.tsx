@@ -253,7 +253,9 @@ function App() {
   },[session?.user.id])
   useEffect(()=>{
     if(!supabase||!session?.user){setIsAdmin(false);return}
-    supabase.from('profiles').select('role').eq('id',session.user.id).maybeSingle().then(({data})=>setIsAdmin(data?.role==='admin'))
+    const client=supabase
+    const userId=session.user.id
+    client.from('profiles').select('role').eq('id',userId).maybeSingle().then(({data})=>setIsAdmin(data?.role==='admin'))
   },[session?.user.id])
   useEffect(()=>{
     if(!supabase)return
@@ -271,11 +273,13 @@ function App() {
   },[adminView])
   useEffect(()=>{
     if(!supabase||!session?.user){setFollowedEditors([]);setSaved([]);setLiked([]);return}
-    supabase.from('editor_follows').select('editor_id').eq('follower_id',session.user.id).then(({data})=>setFollowedEditors((data||[]).map(row=>row.editor_id)))
-    supabase.from('bookmarks').select('story_id').eq('user_id',session.user.id).then(({data,error})=>{
+    const client=supabase
+    const userId=session.user.id
+    client.from('editor_follows').select('editor_id').eq('follower_id',userId).then(({data})=>setFollowedEditors((data||[]).map(row=>row.editor_id)))
+    client.from('bookmarks').select('story_id').eq('user_id',userId).then(({data,error})=>{
       if(!error&&data)setSaved(data.map(row=>/^\d+$/.test(row.story_id)?Number(row.story_id):row.story_id))
     })
-    supabase.from('article_likes').select('story_id').eq('user_id',session.user.id).then(({data,error})=>{
+    client.from('article_likes').select('story_id').eq('user_id',userId).then(({data,error})=>{
       if(!error&&data)setLiked(data.map(row=>/^\d+$/.test(row.story_id)?Number(row.story_id):row.story_id))
     })
   },[session?.user.id])
