@@ -153,8 +153,6 @@ export default function ScrollFeed({session,isAdmin,onExit,initialFactKey}:Props
   const [expandedComments,setExpandedComments]=useState<string[]>([])
   const [pendingOnly,setPendingOnly]=useState(false)
 
-  useEffect(()=>{if(!initialFactKey||loading)return;const id='scroll-card-'+initialFactKey.replace(/[^a-z0-9_-]/gi,'-');document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'center'})},[initialFactKey,loading,visibleItems.length])
-
   const load=useCallback(async()=>{
     if(!supabase){setLoading(false);return}
     setLoading(true)
@@ -176,6 +174,9 @@ export default function ScrollFeed({session,isAdmin,onExit,initialFactKey}:Props
     return [...community,...starterFacts].sort((a,b)=>(b.date||'').localeCompare(a.date||''))
   },[facts,isAdmin])
   const visibleItems=useMemo(()=>pendingOnly?items.filter(item=>item.fact?.status==='pending'):items.filter(item=>!item.fact||item.fact.status==='published'),[items,pendingOnly])
+
+  useEffect(()=>{if(!initialFactKey||loading)return;const id='scroll-card-'+initialFactKey.replace(/[^a-z0-9_-]/gi,'-');document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'center'})},[initialFactKey,loading,visibleItems.length])
+
   const myLikes=new Set(likes.filter(l=>l.user_id===session?.user.id).map(l=>l.story_key))
   const likeCount=(key:string)=>likes.filter(l=>l.story_key===key).length
   const storyComments=(key:string)=>comments.filter(c=>c.story_key===key)
