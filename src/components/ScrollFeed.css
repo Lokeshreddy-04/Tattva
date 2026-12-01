@@ -85,3 +85,202 @@
   .scroll-card h2{font-size:21px}
   .scroll-card-content>p{-webkit-line-clamp:3}
 }
+
+
+/* True immersive Scroll mode on phones: the feed itself owns the viewport. */
+@media(max-width:620px){
+  .app.scroll-immersive-mode{height:100dvh;min-height:100dvh;overflow:hidden}
+  .app.scroll-immersive-mode>.topbar,
+  .app.scroll-immersive-mode>.mobile-bottom-nav,
+  .app.scroll-immersive-mode>.floating-ai,
+  .app.scroll-immersive-mode>footer{display:none!important}
+  .app.scroll-immersive-mode>main{
+    height:100dvh;
+    min-height:100dvh;
+    margin:0;
+    padding:0;
+    overflow:hidden;
+  }
+  .scroll-page{
+    position:fixed;
+    inset:0;
+    z-index:50;
+    width:100vw;
+    height:100dvh;
+    max-width:none;
+    margin:0;
+    padding:0;
+    overflow:hidden;
+    background:var(--bg);
+  }
+  .scroll-heading{
+    position:absolute;
+    z-index:5;
+    top:env(safe-area-inset-top, 0px);
+    left:0;
+    right:0;
+    height:58px;
+    margin:0;
+    padding:7px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    background:linear-gradient(to bottom,var(--bg) 0%,color-mix(in srgb,var(--bg) 82%,transparent) 72%,transparent 100%);
+  }
+  .scroll-exit{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    flex:0 0 auto;
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:8px 10px;
+    color:var(--ink);
+    background:color-mix(in srgb,var(--paper) 88%,transparent);
+    font:600 10px 'DM Sans';
+  }
+  .scroll-heading-title{display:none}
+  .scroll-compose-trigger{
+    flex:0 0 auto;
+    align-self:center;
+    border:1px solid var(--line);
+    background:color-mix(in srgb,var(--paper) 90%,transparent);
+    padding:9px 12px;
+    font-size:10px;
+  }
+  .scroll-admin-tools{
+    position:absolute;
+    z-index:6;
+    top:calc(env(safe-area-inset-top, 0px) + 64px);
+    left:12px;
+    right:12px;
+    margin:0;
+    pointer-events:auto;
+  }
+  .scroll-admin-tools button{
+    background:color-mix(in srgb,var(--paper) 90%,transparent);
+    backdrop-filter:blur(12px);
+  }
+  .scroll-notice,.scroll-error{
+    position:absolute;
+    z-index:8;
+    top:calc(env(safe-area-inset-top, 0px) + 112px);
+    left:12px;
+    right:12px;
+    margin:0;
+    box-shadow:0 6px 24px #0002;
+  }
+  .scroll-feed{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    gap:0;
+    width:100%;
+    height:100%;
+    min-height:0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    padding:0;
+    scroll-snap-type:y mandatory;
+    scroll-padding:0;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .scroll-feed::-webkit-scrollbar{display:none}
+  .scroll-card{
+    position:relative;
+    flex:0 0 100%;
+    width:100%;
+    height:100%;
+    min-height:100%;
+    max-height:100%;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+    overflow:hidden;
+    scroll-snap-align:start;
+    scroll-snap-stop:always;
+    background:var(--paper);
+  }
+  .scroll-card-image{
+    position:absolute;
+    inset:0 0 auto;
+    z-index:0;
+    width:100%;
+    height:52%;
+    min-height:0;
+    max-height:none;
+    object-fit:cover;
+    flex:none;
+  }
+  .scroll-card:has(.scroll-card-image)::before{
+    content:"";
+    position:absolute;
+    z-index:1;
+    inset:30% 0 0;
+    pointer-events:none;
+    background:linear-gradient(to bottom,transparent 0%,var(--paper) 42%,var(--paper) 100%);
+  }
+  .scroll-card-content{
+    position:relative;
+    z-index:2;
+    flex:0 0 auto;
+    width:100%;
+    max-height:62%;
+    overflow-y:auto;
+    padding:16px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+    background:var(--paper);
+  }
+  .scroll-card h2{font-size:24px;line-height:1.2;margin:10px 0 8px}
+  .scroll-card-content>p{
+    display:-webkit-box;
+    -webkit-line-clamp:5;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    font-size:12px;
+    line-height:1.65;
+    margin-bottom:8px;
+  }
+  .scroll-card-meta{font-size:9px}
+  .scroll-card-byline{font-size:9px;margin:7px 0}
+  .scroll-read-full{font-size:10px}
+  .scroll-card-actions{
+    gap:12px;
+    justify-content:space-between;
+    margin-top:12px;
+    padding-top:12px;
+  }
+  .scroll-card-actions button{font-size:10px;gap:6px}
+  .scroll-comments{max-height:22svh;overflow:auto}
+  .scroll-footer-note{display:none}
+  .scroll-empty{
+    position:absolute;
+    inset:0;
+    display:grid;
+    place-items:center;
+    border:0;
+    border-radius:0;
+    padding:80px 24px;
+    background:var(--bg);
+  }
+  .scroll-composer{
+    position:fixed;
+    z-index:70;
+    inset:calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+    margin:0;
+    overflow-y:auto;
+    box-shadow:0 20px 80px #0005;
+  }
+  .scroll-composer-foot{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:380px){
+  .scroll-card-content{padding:13px 16px calc(16px + env(safe-area-inset-bottom, 0px))}
+  .scroll-card h2{font-size:22px}
+  .scroll-card-content>p{-webkit-line-clamp:4}
+}
