@@ -75,7 +75,7 @@ export default function KnowledgeDiscovery() {
     </div>
     <div className="knowledge-results-line"><span>{visible.length} {visible.length===1?'milestone':'milestones'} found</span><span>Oldest to newest</span></div>
     {visible.length ? <div className="knowledge-timeline">
-      {visible.map((entry,index)=><article className="knowledge-event" key={entry.id}>
+      {visible.map((entry)=><article className="knowledge-event" key={entry.id}>
         <div className="knowledge-time"><span>{entry.date}</span><i>{yearLabel(entry.year)}</i></div>
         <div className="knowledge-marker"><span/></div>
         <button className="knowledge-event-card" onClick={()=>openEntry(entry)}>
