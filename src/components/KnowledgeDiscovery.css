@@ -169,3 +169,171 @@
  .knowledge-detail-summary{font-size:15px}
  .knowledge-detail-copy{font-size:11px;line-height:1.9}
 }
+
+
+/* LUCID visual system — luminous, calm and tactile; all colours inherit TATTVA theme tokens */
+.knowledge-page{
+  isolation:isolate;
+  position:relative;
+}
+.knowledge-page:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  top:-34px;left:50%;transform:translateX(-50%);
+  width:min(900px,100%);height:330px;
+  background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--green) 10%,transparent),transparent 70%);
+  opacity:.8;
+}
+.knowledge-intro{position:relative}
+.knowledge-intro:after{
+  content:"";display:block;width:94px;height:1px;margin:30px auto 0;
+  background:linear-gradient(90deg,transparent,var(--green),transparent);opacity:.35
+}
+.knowledge-stats span{
+  background:color-mix(in srgb,var(--paper) 76%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 4px 18px #00000005,inset 0 1px #ffffff55;
+}
+.knowledge-tools{
+  background:color-mix(in srgb,var(--paper) 72%,transparent);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-color:color-mix(in srgb,var(--line) 76%,var(--green) 8%);
+  box-shadow:0 12px 38px #00000008,inset 0 1px #ffffff55;
+}
+.knowledge-search,.knowledge-select{
+  border-radius:7px;
+  background:color-mix(in srgb,var(--bg) 70%,var(--paper));
+  transition:border-color .2s,box-shadow .2s,background .2s;
+}
+.knowledge-search:focus-within,.knowledge-select:focus-within{
+  background:var(--paper);border-color:var(--green);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 12%,transparent),0 5px 16px #00000008;
+}
+.knowledge-search>svg{color:var(--green);opacity:.8}
+.knowledge-select select{cursor:pointer}
+.knowledge-select select option{background:var(--paper);color:var(--ink)}
+.knowledge-results-line{align-items:center}
+.knowledge-event-card{
+  background:linear-gradient(145deg,color-mix(in srgb,var(--paper) 94%,white),var(--paper));
+  border-color:color-mix(in srgb,var(--line) 80%,var(--green) 8%);
+  box-shadow:0 5px 20px #00000006,inset 0 1px #ffffff55;
+}
+.knowledge-event-card:focus-visible,.knowledge-empty button:focus-visible,
+.knowledge-detail button:focus-visible,.knowledge-sources a:focus-visible{
+  outline:2px solid var(--green);outline-offset:3px
+}
+.knowledge-event-card:hover{
+  border-color:color-mix(in srgb,var(--green) 48%,var(--line));
+  box-shadow:0 18px 42px #00000010,inset 0 1px #ffffff70;
+}
+.knowledge-card-meta span{
+  background:color-mix(in srgb,var(--pale) 82%,transparent);
+  border:1px solid color-mix(in srgb,var(--green) 9%,transparent);
+  border-radius:999px;padding:6px 10px;
+}
+.knowledge-card-footer b{transition:gap .2s}
+.knowledge-event-card:hover .knowledge-card-footer b{gap:10px}
+.knowledge-note{
+  background:color-mix(in srgb,var(--paper) 78%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid color-mix(in srgb,var(--line) 78%,transparent);
+  border-left:2px solid var(--green);
+  box-shadow:0 6px 22px #00000005;
+}
+.knowledge-empty{
+  background:color-mix(in srgb,var(--paper) 75%,transparent);
+  border:1px dashed color-mix(in srgb,var(--green) 35%,var(--line));
+  border-radius:12px;
+}
+.knowledge-empty button{
+  border:1px solid color-mix(in srgb,var(--green) 24%,transparent);
+  border-radius:999px;padding:11px 17px;
+  background:linear-gradient(135deg,var(--pale),color-mix(in srgb,var(--paper) 80%,var(--pale)));
+  box-shadow:0 4px 14px #00000008;
+  transition:transform .18s,box-shadow .18s,filter .18s;
+}
+.knowledge-empty button:hover{transform:translateY(-1px);box-shadow:0 8px 20px #00000010;filter:saturate(1.1)}
+.knowledge-modal-backdrop{
+  background:color-mix(in srgb,var(--ink) 50%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.knowledge-detail{
+  background:color-mix(in srgb,var(--paper) 91%,transparent);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border:1px solid color-mix(in srgb,var(--line) 72%,white 20%);
+  border-radius:16px;
+  box-shadow:0 35px 100px #0006,inset 0 1px #ffffff55;
+}
+.knowledge-detail-top button{
+  display:grid;place-items:center;width:35px;height:35px;
+  border:1px solid var(--line);border-radius:50%;
+  background:color-mix(in srgb,var(--bg) 76%,transparent);
+  transition:background .18s,color .18s,transform .18s;
+}
+.knowledge-detail-top button:hover{background:var(--green);color:var(--paper);transform:rotate(90deg)}
+.knowledge-detail-summary{
+  color:var(--ink);
+  background:linear-gradient(100deg,color-mix(in srgb,var(--pale) 78%,transparent),transparent 90%);
+  border-left:2px solid var(--green);padding:14px 17px;border-radius:0 8px 8px 0;
+}
+.knowledge-people>div span{
+  border:1px solid color-mix(in srgb,var(--green) 12%,transparent);
+  border-radius:999px;background:color-mix(in srgb,var(--pale) 80%,transparent);
+}
+.knowledge-connection-toggle{
+  border-radius:8px;padding:12px 10px;
+  transition:background .18s;
+}
+.knowledge-connection-toggle:hover{background:color-mix(in srgb,var(--pale) 60%,transparent)}
+.knowledge-connection-toggle>span:first-child svg{color:var(--green)}
+.knowledge-connection-toggle>span:last-child{
+  border:1px solid color-mix(in srgb,var(--green) 20%,var(--line));
+  border-radius:999px;padding:7px 10px;
+  background:color-mix(in srgb,var(--pale) 65%,transparent);
+}
+.knowledge-connection-list button{
+  border-radius:8px;
+  background:color-mix(in srgb,var(--bg) 68%,var(--paper));
+  transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+.knowledge-connection-list button:hover{
+  transform:translateX(3px);border-color:var(--green);box-shadow:0 5px 16px #00000008;
+}
+.knowledge-sources a{
+  border-radius:6px;padding:12px 10px;
+  transition:background .18s,padding .18s;
+}
+.knowledge-sources a:hover{
+  background:color-mix(in srgb,var(--pale) 60%,transparent);
+  padding-left:14px;text-decoration:none;
+}
+.knowledge-detail-bottom button{
+  border:1px solid color-mix(in srgb,var(--green) 25%,var(--line));
+  border-radius:999px;padding:9px 13px;
+  background:color-mix(in srgb,var(--pale) 70%,transparent);
+  transition:background .18s,color .18s,transform .18s;
+}
+.knowledge-detail-bottom button:hover{
+  background:var(--green);color:var(--paper);transform:translateY(-1px);
+}
+/* Consistent lucid controls, including keyboard and touch states */
+.knowledge-page button{ -webkit-tap-highlight-color:transparent }
+.knowledge-page button:active{transform:scale(.985)}
+.knowledge-page button:focus-visible,.knowledge-page select:focus-visible,.knowledge-page input:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--green) 70%,transparent);outline-offset:3px
+}
+@media(max-width:760px){
+  .knowledge-page:before{height:250px}
+  .knowledge-tools{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .knowledge-event-card{background:linear-gradient(145deg,color-mix(in srgb,var(--paper) 97%,white),var(--paper))}
+  .knowledge-detail{border-radius:13px}
+  .knowledge-connection-toggle{align-items:flex-start}
+  .knowledge-connection-toggle>span:last-child{white-space:nowrap;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .knowledge-page *, .knowledge-page *:before,.knowledge-page *:after{
+    scroll-behavior:auto!important;transition:none!important;animation:none!important
+  }
+}
