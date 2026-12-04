@@ -337,3 +337,207 @@
     scroll-behavior:auto!important;transition:none!important;animation:none!important
   }
 }
+
+
+/* LIQUID GLASS — complete Knowledge Discovery surface and control treatment */
+.knowledge-page{
+  --kg-glass:color-mix(in srgb,var(--paper) 62%,transparent);
+  --kg-glass-strong:color-mix(in srgb,var(--paper) 78%,transparent);
+  --kg-glass-border:color-mix(in srgb,var(--ink) 13%,transparent);
+  --kg-glass-shine:color-mix(in srgb,white 68%,transparent);
+}
+.knowledge-page:before{
+  width:min(1050px,110%);height:520px;top:-70px;
+  background:
+    radial-gradient(ellipse at 18% 18%,color-mix(in srgb,var(--green) 17%,transparent),transparent 42%),
+    radial-gradient(ellipse at 82% 8%,color-mix(in srgb,#b8c9d8 24%,transparent),transparent 40%),
+    radial-gradient(ellipse at 52% 62%,color-mix(in srgb,var(--green) 8%,transparent),transparent 56%);
+  filter:blur(8px);opacity:.9;
+}
+.knowledge-intro:before{
+  width:46px;height:46px;border-radius:16px;margin-bottom:20px;
+  background:linear-gradient(145deg,#ffffffb8,#ffffff16);
+  border:1px solid #ffffff80;box-shadow:inset 0 1px 1px #ffffffd9,0 10px 28px #0000000c;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.knowledge-intro:after{display:none}
+.knowledge-stats span{
+  background:var(--kg-glass);border:1px solid var(--kg-glass-border);
+  box-shadow:inset 0 1px 0 var(--kg-glass-shine),0 8px 22px #00000009;
+  backdrop-filter:blur(22px) saturate(155%);-webkit-backdrop-filter:blur(22px) saturate(155%);
+}
+.knowledge-tools{
+  background:var(--kg-glass);border:1px solid var(--kg-glass-border);
+  border-radius:20px;padding:13px;
+  box-shadow:inset 0 1px 0 var(--kg-glass-shine),0 18px 44px #0000000b;
+  backdrop-filter:blur(28px) saturate(165%);-webkit-backdrop-filter:blur(28px) saturate(165%);
+}
+.knowledge-search,.knowledge-select{
+  border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);
+  border-radius:14px;background:color-mix(in srgb,var(--paper) 45%,transparent);
+  box-shadow:inset 0 1px 0 #ffffff88,inset 0 -1px 0 #00000005;
+  backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%);
+}
+.knowledge-search:focus-within,.knowledge-select:focus-within{
+  border-color:color-mix(in srgb,var(--green) 48%,transparent);
+  background:var(--kg-glass-strong);
+  box-shadow:inset 0 1px 0 #ffffffa8,0 0 0 4px color-mix(in srgb,var(--green) 12%,transparent),0 8px 24px #0000000b;
+}
+.knowledge-select select option{background:var(--paper);color:var(--ink)}
+.knowledge-timeline:before{
+  width:2px;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--green) 38%,transparent) 8%,color-mix(in srgb,var(--green) 22%,transparent) 92%,transparent)
+}
+.knowledge-marker span{
+  background:var(--kg-glass-strong);border-color:var(--green);
+  box-shadow:0 0 0 5px color-mix(in srgb,var(--bg) 70%,transparent),inset 0 1px #ffffffc9,0 3px 12px #00000018;
+}
+.knowledge-event-card{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid var(--kg-glass-border);border-radius:20px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--paper) 78%,transparent),color-mix(in srgb,var(--paper) 48%,transparent));
+  box-shadow:inset 0 1px 0 #ffffffa6,inset 0 -1px 0 #00000006,0 12px 30px #0000000a;
+  backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%);
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s,box-shadow .28s,background .28s;
+}
+.knowledge-event-card:before{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(118deg,#ffffff68 0%,#ffffff16 24%,transparent 48%,#ffffff12 72%,#ffffff35 100%);
+  opacity:.8;
+}
+.knowledge-event-card:after{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  width:220px;height:160px;right:-100px;top:-105px;border-radius:50%;
+  background:radial-gradient(circle,#ffffff62,transparent 68%);filter:blur(3px);
+  transition:transform .35s,opacity .35s;opacity:.7;
+}
+.knowledge-event-card:hover{
+  transform:translateY(-4px) scale(1.006);
+  border-color:color-mix(in srgb,var(--green) 35%,var(--kg-glass-border));
+  background:linear-gradient(135deg,color-mix(in srgb,var(--paper) 86%,transparent),color-mix(in srgb,var(--paper) 58%,transparent));
+  box-shadow:inset 0 1px 0 #ffffffd0,0 22px 48px #00000014,0 3px 12px color-mix(in srgb,var(--green) 9%,transparent);
+}
+.knowledge-event-card:hover:after{transform:translate(-25px,20px) scale(1.3);opacity:1}
+.knowledge-card-meta span{
+  border:1px solid color-mix(in srgb,var(--green) 13%,transparent);
+  border-radius:999px;background:color-mix(in srgb,var(--pale) 66%,transparent);
+  box-shadow:inset 0 1px 0 #ffffff8a;backdrop-filter:blur(10px);
+}
+.knowledge-card-footer{border-color:color-mix(in srgb,var(--line) 72%,transparent)}
+.knowledge-card-footer b{padding:8px 12px;border:1px solid color-mix(in srgb,var(--green) 18%,transparent);border-radius:999px;background:color-mix(in srgb,var(--pale) 55%,transparent);box-shadow:inset 0 1px 0 #ffffff9c;transition:all .22s}
+.knowledge-event-card:hover .knowledge-card-footer b{gap:10px;background:color-mix(in srgb,var(--pale) 88%,transparent);box-shadow:0 5px 15px #0000000b,inset 0 1px #ffffff}
+.knowledge-note{
+  border:1px solid var(--kg-glass-border);border-left:2px solid var(--green);
+  border-radius:0 16px 16px 0;background:var(--kg-glass);
+  box-shadow:inset 0 1px 0 #ffffff8a,0 10px 28px #00000008;
+  backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);
+}
+.knowledge-empty{
+  border:1px solid var(--kg-glass-border);border-radius:22px;background:var(--kg-glass);
+  box-shadow:inset 0 1px 0 #ffffff9c,0 16px 36px #00000009;
+  backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);
+}
+.knowledge-modal-backdrop{
+  background:color-mix(in srgb,var(--ink) 42%,transparent);
+  backdrop-filter:blur(22px) saturate(125%);-webkit-backdrop-filter:blur(22px) saturate(125%);
+}
+.knowledge-detail{
+  position:relative;isolation:isolate;overflow:auto;
+  border:1px solid #ffffff65;border-radius:25px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--paper) 88%,transparent),color-mix(in srgb,var(--paper) 68%,transparent));
+  box-shadow:inset 0 1px 0 #ffffffc4,inset 0 -1px 0 #0000000a,0 36px 110px #0008;
+  backdrop-filter:blur(38px) saturate(175%);-webkit-backdrop-filter:blur(38px) saturate(175%);
+}
+.knowledge-detail:before{
+  content:"";position:absolute;z-index:-1;top:0;left:0;right:0;height:150px;pointer-events:none;
+  background:linear-gradient(115deg,#ffffff55,transparent 58%,#ffffff12);
+}
+.knowledge-detail-top{border-color:color-mix(in srgb,var(--line) 65%,transparent)}
+.knowledge-detail-summary{
+  color:var(--ink);border:1px solid color-mix(in srgb,var(--green) 13%,transparent);
+  border-left:3px solid var(--green);border-radius:0 14px 14px 0;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--pale) 75%,transparent),color-mix(in srgb,var(--paper) 35%,transparent));
+  box-shadow:inset 0 1px 0 #ffffff8c;padding:16px 18px;
+}
+.knowledge-detail-copy{border-color:color-mix(in srgb,var(--line) 65%,transparent)}
+.knowledge-people>div span{
+  border:1px solid color-mix(in srgb,var(--green) 15%,transparent);border-radius:999px;
+  background:color-mix(in srgb,var(--pale) 64%,transparent);
+  box-shadow:inset 0 1px 0 #ffffff8a;
+}
+.knowledge-connections{border-color:color-mix(in srgb,var(--line) 65%,transparent)}
+/* Every interactive control in this feature shares the same glass material */
+.knowledge-page button,.knowledge-page a{
+  -webkit-tap-highlight-color:transparent;
+}
+.knowledge-page button{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);
+  border-radius:999px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--paper) 82%,transparent),color-mix(in srgb,var(--paper) 48%,transparent));
+  color:var(--ink);
+  box-shadow:inset 0 1px 0 #ffffffb8,inset 0 -1px 0 #00000008,0 5px 14px #00000009;
+  backdrop-filter:blur(20px) saturate(165%);-webkit-backdrop-filter:blur(20px) saturate(165%);
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .22s,background .22s,color .22s;
+}
+.knowledge-page button:before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,#ffffff80 0%,#ffffff18 32%,transparent 58%,#ffffff30 100%);
+  opacity:.72;z-index:-1;
+}
+.knowledge-page button:hover{
+  transform:translateY(-2px);
+  border-color:color-mix(in srgb,var(--green) 35%,transparent);
+  box-shadow:inset 0 1px 0 #ffffffdc,0 10px 24px #00000012;
+}
+.knowledge-page button:active{transform:scale(.975);box-shadow:inset 0 2px 6px #00000012,0 2px 6px #00000008}
+.knowledge-page button:focus-visible,.knowledge-page a:focus-visible,
+.knowledge-page input:focus-visible,.knowledge-page select:focus-visible{
+  outline:2px solid var(--green);outline-offset:4px;
+}
+.knowledge-empty button,.knowledge-detail-bottom button{
+  padding:10px 17px;color:var(--green);
+  border-color:color-mix(in srgb,var(--green) 22%,transparent);
+}
+.knowledge-detail-top button{
+  width:40px;height:40px;padding:0;display:grid;place-items:center;
+  color:var(--ink);background:linear-gradient(145deg,#ffffffb0,#ffffff28);
+}
+.knowledge-detail-top button:hover{transform:rotate(90deg) scale(1.04);background:var(--kg-glass-strong);color:var(--green)}
+.knowledge-connection-toggle{
+  width:100%;padding:12px 15px;justify-content:space-between;border-radius:15px!important;
+}
+.knowledge-connection-toggle>span{position:relative;z-index:1}
+.knowledge-connection-toggle>span:last-child{color:var(--green);font-weight:700}
+.knowledge-connection-list button{
+  width:100%;border-radius:15px;padding:14px 16px;
+  text-align:left;justify-content:space-between;
+}
+.knowledge-connection-list button span{display:grid;gap:5px}
+.knowledge-sources a{
+  position:relative;border:1px solid color-mix(in srgb,var(--green) 12%,transparent);
+  border-radius:13px;margin-top:8px;padding:12px 14px;
+  background:color-mix(in srgb,var(--paper) 48%,transparent);
+  box-shadow:inset 0 1px 0 #ffffff80;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  transition:transform .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.knowledge-sources a:hover{
+  transform:translateY(-2px);padding-left:14px;text-decoration:none;
+  background:color-mix(in srgb,var(--paper) 75%,transparent);
+  border-color:color-mix(in srgb,var(--green) 32%,transparent);
+  box-shadow:0 8px 18px #0000000c,inset 0 1px #ffffffb0;
+}
+@media(max-width:760px){
+  .knowledge-page:before{height:380px}
+  .knowledge-tools{border-radius:17px}
+  .knowledge-event-card{border-radius:17px;padding:17px 16px 15px}
+  .knowledge-detail{border-radius:20px;padding:21px 18px 17px}
+  .knowledge-page button{backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%)}
+}
+@media(prefers-reduced-motion:reduce){
+  .knowledge-page button,.knowledge-page a,.knowledge-event-card{transition:none!important}
+  .knowledge-page button:hover,.knowledge-page button:active,.knowledge-event-card:hover{transform:none}
+}
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+  .knowledge-tools,.knowledge-stats span,.knowledge-event-card,.knowledge-detail,.knowledge-note,.knowledge-empty,.knowledge-page button,.knowledge-sources a{background:var(--paper)}
+}
